@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Galeri Aset{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('home') }}">Beranda / Proyek</a> / Galeri aset</p>
+<h1>Galeri Aset</h1>
+<p>Aset asli disimpan terpisah dari hasil produksi. Model 3D belum diuji import atau siap render.</p>
+<div class="grid">
+  <section><h2>Filter aset</h2>
+    <form method="get" action="{{ url_for('assets.gallery') }}">
+      <label>Proyek<select name="project_id"><option value="">Semua proyek</option>{% for p in projects %}<option value="{{ p.id }}" {% if p.id == project_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+      <label>Episode<select name="episode_id"><option value="">Semua episode</option>{% for e in episodes %}<option value="{{ e.id }}" {% if e.id == episode_id %}selected{% endif %}>{{ e.name }} / {{ e.title }}</option>{% endfor %}</select></label>
+      <label>Jenis<select name="kind"><option value="">Semua jenis</option>{% for key,label in [('image','Gambar'),('audio','Audio'),('model','Model 3D')] %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Cari nama<input name="q" maxlength="120" value="{{ q }}"></label><button>Filter</button> <a href="{{ url_for('assets.gallery') }}">Reset</a>
+    </form>
+  </section>
+  <section><h2>Upload aset</h2>
+    {% if projects %}<form method="post" enctype="multipart/form-data" action="{{ url_for('assets.upload') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Proyek<select name="project_id" required><option value="">Pilih proyek</option>{% for p in projects %}<option value="{{ p.id }}" {% if p.id == project_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+      <label>Episode<select name="episode_id"><option value="">Aset bersama proyek</option>{% for e in episodes %}<option value="{{ e.id }}" {% if e.id == episode_id %}selected{% endif %}>{{ e.name }} / {{ e.title }}</option>{% endfor %}</select></label>
+      <label>Nama aset<input name="name" required maxlength="120"></label>
+      <label>File<input type="file" name="file" required accept=".png,.jpg,.jpeg,.webp,.wav,.mp3,.blend,.glb,.gltf"></label>
+      <p>Gambar statis ≤20 MiB; WAV PCM/MP3 ≤100 MiB; BLEND 4.5 tanpa kompresi/GLB ≤250 MiB; GLTF embedded ≤50 MiB. Pilih episode dari proyek yang sama.</p>
+      <button>Upload aset</button>
+    </form>{% else %}<p>Buat proyek dahulu melalui <a href="{{ url_for('home') }}">Beranda / Proyek</a>.</p>{% endif %}
+  </section>
+</div>
+<h2>{{ total }} aset</h2>
+<div class="asset-grid">
+{% for a in assets %}<section>
+  {% if a.kind == 'image' %}<img class="asset-preview" src="{{ url_for('assets.preview', asset_id=a.id) }}" alt="Preview {{ a.name }}" loading="lazy">
+  {% else %}<div class="asset-placeholder">{{ 'Audio' if a.kind == 'audio' else 'Model 3D' }} · {{ a.format|upper }}</div>{% endif %}
+  <h3>{{ a.name }}</h3><p>{{ a.format|upper }} · {{ a.size_bytes }} byte<br>{{ a.project_name }} / {{ a.episode_title or 'Bersama proyek' }}</p>
+  <a href="{{ url_for('assets.detail', asset_id=a.id) }}">Detail</a> · <a href="{{ url_for('assets.download', asset_id=a.id) }}">Unduh</a>
+</section>{% else %}<p>Belum ada aset yang cocok.</p>{% endfor %}
+</div>
+<p>Halaman {{ page }}{% if page > 1 %} · <a href="{{ url_for('assets.gallery', project_id=project_id, episode_id=episode_id, kind=kind, q=q, page=page-1) }}">Sebelumnya</a>{% endif %}{% if page*24 < total %} · <a href="{{ url_for('assets.gallery', project_id=project_id, episode_id=episode_id, kind=kind, q=q, page=page+1) }}">Berikutnya</a>{% endif %}</p>
+{% endblock %}

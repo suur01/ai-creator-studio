@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Studio kreatif lokal</p>
+  <h1>Dari ide ke video.</h1>
+  <p>Buat cerita dengan AI, susun storyboard, lalu tinjau dan setujui sebelum produksi.</p>
+  <div class="actions"><a class="button" href="{{ url_for('creative.projects') }}">Buka ruang proyek</a><a class="button secondary" href="{{ url_for('creative.providers') }}">Atur AI Provider</a></div>
+</section>
+<div class="stats"><div><strong>{{ projects }}</strong> Proyek kreatif</div><div><strong>{{ videos }}</strong> Video kreatif selesai</div><div><strong>{{ provider }}</strong> {{ 'Text AI belum siap' if issue else ('Tes koneksi lulus' if probe == 'done' else 'Text AI dikonfigurasi; lihat hasil tes') }}</div></div>
+<div class="grid">
+  <section><p class="eyebrow">Alur produksi</p><h2>Empat langkah</h2><ol class="steps"><li>Buat proyek dan tulis brief.</li><li>Buat cerita, lalu storyboard dari cerita itu.</li><li>Review panel, simpan revisi, dan setujui versi final.</li><li>Antrekan render dan buka hasil di Hasil Video.</li></ol></section>
+  <section><p class="eyebrow">Renderer aktif</p><h2>3D Cartoon Roki</h2><p>Profil M3 Visual Roki 002 mengunci gerak, kamera, cahaya, urutan, dan durasi. Narasi memakai eSpeak NG lokal.</p><p>Stickman/2D, Vehicle, Blocky/Game-style, dan Simulation: belum tersedia.</p><a href="{{ url_for('creative.videos') }}">Lihat baseline dan hasil video</a></section>
+</div>
+{% endblock %}

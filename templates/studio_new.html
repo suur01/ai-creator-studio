@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% from 'studio_parts.html' import project_fields %}
+{% block title %}Buat proyek baru{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('home') }}">Library proyek</a></p><section><p class="eyebrow">Mulai produksi</p><h1>Buat proyek baru</h1>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{{ project_fields(draft, genres, renderers, renderer_name) }}<p><button>Buat proyek</button></p></form></section>
+{% endblock %}

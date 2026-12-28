@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from 'studio_parts.html' import cover %}
+{% block title %}Library Proyek{% endblock %}
+{% block content %}
+<section class="hero studio-hero"><p class="eyebrow">AI Creator Studio</p><h1>Library proyek</h1>
+<p>Mulai dengan konsep film atau serial. Bangun dunia ceritanya, buat episode, lalu bawa ke Production Studio.</p>
+<a class="button" href="{{ url_for('studio.new_project') }}">Buat proyek baru</a></section>
+<div class="studio-library">
+{% for project in projects %}<section class="studio-card">
+  <a href="{{ url_for('studio.project', project_id=project.id) }}" aria-label="Buka {{ project.name }}">{{ cover(project.cover_id, project.name) }}</a>
+  <div><p class="eyebrow">{{ project.genre or 'Proyek' }} · {{ project.count }} episode</p><h2>{{ project.name }}</h2>
+  <p>{{ project.description|truncate(150) or 'Belum ada deskripsi.' }}</p>
+  <p class="muted">{{ renderer_name(project.renderer_id) }} · {{ project.status }}</p>
+  <a class="button secondary" href="{{ url_for('studio.project', project_id=project.id) }}">Buka proyek</a></div>
+</section>{% else %}<p>Belum ada proyek. Buat proyek baru untuk mulai.</p>{% endfor %}
+</div>
+{% if archives %}<section><h2>Arsip Creative Brain</h2><ul>{% for p in archives %}<li><a href="{{ url_for('creative.project', item_id=p.id) }}">{{ p.name }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

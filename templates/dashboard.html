@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Dashboard produksi</h1>
+<p>Kelola proyek, episode, dan percobaan produksi lokal.</p>
+{% if not config.CREATIVE_AVAILABLE %}<p class="notice">Creative Brain belum tersedia di runtime ini. Lihat README untuk sumber produksi dan dependensi kreatif.</p>{% endif %}
+<div class="stats">
+  <div><strong>{{ projects|length }}</strong> Proyek</div><div><strong>{{ episodes }}</strong> Episode</div>
+  {% for label in ['Pending','Processing','Completed','Failed'] %}<div><strong>{{ counts.get(label, 0) }}</strong> {{ label }}</div>{% endfor %}
+</div>
+<div class="grid">
+  <section><h2>Proyek</h2><ul class="items">
+    {% for p in projects %}<li><a href="{{ url_for('project', item_id=p.id) }}">{{ p.name }}</a><p>{{ p.description }}</p></li>{% else %}<li>Belum ada proyek.</li>{% endfor %}
+  </ul></section>
+  <section><h2>Proyek baru</h2><form action="{{ url_for('create_project') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Nama proyek<input name="name" required maxlength="120"></label>
+    <label>Deskripsi<textarea name="description" maxlength="2000"></textarea></label>
+    <button>Buat proyek</button>
+  </form></section>
+</div>
+<section><h2>Produksi terbaru</h2><div class="table-wrap"><table><thead><tr><th>Job</th><th>Episode</th><th>Perangkat</th><th>Status</th><th>Progres</th></tr></thead><tbody>
+{% for j in jobs %}<tr><td><a href="{{ url_for('job', item_id=j.id) }}">#{{ j.id }}</a></td><td>{{ j.title }}</td><td>{{ j.device }}</td><td><span class="badge {{ j.status }}">{{ j.status }}</span></td><td>{{ j.progress }}% · {{ j.stage }}</td></tr>{% else %}<tr><td colspan="5">Belum ada produksi.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

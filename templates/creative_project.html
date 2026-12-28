@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% from 'studio_parts.html' import path %}
+{% block title %}{{ item.name }}{% endblock %}
+{% macro post(action, label, revision=none, disabled=false) %}
+<form method="post" action="{{ url_for('creative.advance', item_id=item.id, action=action) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+  <button {% if disabled %}disabled{% endif %}>{{ label }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+{% if episode %}{{ path(studio_project, episode, 'production') }}<p class="eyebrow">{{ studio_project.name }} · {{ episode.title }}</p><h1>Production Studio</h1>
+<p><a class="button secondary" href="{{ url_for('images.conversation', project_id=studio_project.id, episode_id=episode.id) }}">Percakapan gambar · Creative Brain</a></p>
+<p>Cerita → Storyboard → Persetujuan → Render</p>
+{% if profile %}<p class="muted">Durasi profil: {{ '%g'|format(profile.frame_count / profile.fps) }} detik{% if episode.target_seconds %} · Target episode: {{ episode.target_seconds }} detik{% endif %}.</p>{% endif %}
+{% else %}<p><a href="{{ url_for('home') }}">Library proyek</a> / <a href="{{ url_for('creative.projects') }}">Arsip Creative Brain</a></p><h1>{{ item.name }}</h1>{% endif %}
+{% if active %}<div class="notice" role="status"><p>Tugas masuk antrean atau sedang berjalan. <a href="{{ request.path }}">Muat ulang status</a></p>
+{% if rendered_frames is not none %}<label>Frame tersimpan: {{ rendered_frames }}/{{ plan.frame_count }}<progress value="{{ rendered_frames }}" max="{{ plan.frame_count }}"></progress></label><p>MP4 baru tersedia setelah enkode dan pemeriksaan teknis selesai.</p>{% endif %}</div>{% endif %}
+{% if issue %}<p class="notice">{{ issue }} <a href="{{ url_for('creative.providers', _anchor='text') }}">Atur Text AI</a></p>{% endif %}
+<section><p class="eyebrow">01 · Ide</p><h2>{{ 'Materi episode' if episode else 'Ide proyek' }}</h2>
+  {% if episode %}<p class="studio-copy">{{ episode.story_text or episode.description or episode.title }}</p>
+  <p><a href="{{ url_for('studio.episode', project_id=studio_project.id, episode_id=episode.id) }}">Edit detail episode dan referensi</a></p>
+  <p class="muted">AI storyboard menerima catatan serta nama referensi yang dipilih, bukan isi gambar atau audio. Render memakai aset, audio dan aksi yang didukung profil; unggahan tidak dimasukkan otomatis.</p>
+  <div class="studio-media-grid">{% for a in assets if a.id in (episode.cover_id, episode.voice_id, episode.music_id, studio_project.cover_id) %}
+  <article class="studio-media">{% if a.kind == 'image' %}<img class="asset-preview" src="{{ url_for('assets.preview', asset_id=a.id) }}" alt="{{ a.name }}" loading="lazy">{% else %}<audio controls preload="none" aria-label="{{ a.name }}" src="{{ url_for('assets.audio_preview', asset_id=a.id) }}"></audio>{% endif %}
+  <a href="{{ url_for('assets.detail', asset_id=a.id) }}">{{ a.name }}</a></article>{% endfor %}</div>
+  {% else %}<p>{{ item.brief }}</p>{% endif %}
+  {% if episode and story %}<p class="muted">Bila pengembangan AI berhasil, cerita produksi diganti dan storyboard harus dibuat serta disetujui ulang.</p>{% endif %}
+  {% if not story or episode %}{{ post('story', 'Kembangkan cerita dengan AI' if story else 'Buat cerita dengan AI', disabled=active or issue or (episode and not profile)) }}{% endif %}
+</section>
+{% if episode and profile %}
+<section><details><summary>{{ 'Revisi cerita produksi' if story else 'Tulis cerita produksi sendiri' }}</summary>
+<p>Tulis satu beat per panel profil. Menyimpan perubahan membatalkan storyboard dan persetujuan saat ini; video lama tetap tersedia.</p>
+<form method="post" action="{{ url_for('creative.advance', item_id=item.id, action='manual-story') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Judul cerita<input name="title" maxlength="90" required value="{{ story.title if story else episode.title[:90] }}"></label>
+  <label>Sinopsis<input name="synopsis" maxlength="500" required value="{{ story.synopsis if story else episode.description|replace('\n', ' ')|truncate(500, true, '') }}"></label>
+  {% for shot in profile.shots %}<label>Beat {{ loop.index }} · {{ shot.visible_action }}<input name="beat_{{ loop.index0 }}" required maxlength="220" value="{{ story.beats[loop.index0].beat if story else '' }}"></label>{% endfor %}
+  <button {% if active %}disabled{% endif %}>Simpan cerita produksi</button>
+</form></details></section>{% endif %}
+{% if story %}
+<section><p class="eyebrow">02 · Cerita</p><h2>{{ story.title }}</h2><p>{{ story.synopsis }}</p>
+  <ol class="steps">{% for beat in story.beats %}<li>{{ beat.beat }}</li>{% endfor %}</ol>
+  <p class="muted">{% if story_receipt.source == 'manual' %}Ditulis pengguna{% else %}{{ story_receipt.model }} · {{ story_receipt.response_id }}{% endif %}</p>
+  {% if not item.storyboard %}{{ post('board', 'Buat storyboard dari cerita', disabled=active or issue) }}{% endif %}
+</section>
+{% endif %}
+{% if plan %}
+<section><p class="eyebrow">03 · Storyboard</p><h2>Review {{ plan.panels|length }} panel</h2>
+  <p>Ubah judul, deskripsi, atau narasi. Batas aksi fisik, kamera, urutan, dan durasi mengikuti profil. Simpan perubahan sebelum menyetujui.</p>
+  {% if item.renderer_id == baseline_renderer %}<details><summary>Lihat referensi visual M3 Visual Roki 002</summary><figure class="reference"><img src="{{ url_for('creative.storyboard_reference') }}" loading="lazy" alt="Sembilan panel referensi aksi dan kamera Roki"><figcaption>Gambar baseline, bukan preview hasil revisi atau render baru.</figcaption></figure></details>{% endif %}
+  <p class="muted">{{ board_receipt.model }} · {{ board_receipt.response_id }}</p>
+  <form method="post" action="{{ url_for('creative.advance', item_id=item.id, action='revise') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ digest }}">
+    <div class="grid storyboard">
+    {% for p in plan.panels %}{% set n = loop.index0 %}
+      <fieldset><legend>Panel {{ loop.index }} · {{ '%g'|format(p.start_frame / plan.fps) }}–{{ '%g'|format(p.end_frame / plan.fps) }} dtk</legend>
+      <p class="muted">{{ p.camera }} · {{ p.transition_in }}<br>{{ p.visible_action }}</p>
+      <label>Judul<input name="scene_{{ n }}" value="{{ p.scene }}" maxlength="70" required></label>
+      <label>Deskripsi aksi<input name="action_description_{{ n }}" value="{{ p.action_description }}" maxlength="220" required></label>
+      <label>Narasi (maks. {{ p.narration_word_limit }} kata)<input name="narration_{{ n }}" value="{{ p.narration }}" maxlength="90" required></label>
+      </fieldset>
+    {% endfor %}
+    </div><button class="spaced secondary" {% if active %}disabled{% endif %}>Simpan revisi</button>
+  </form>
+  {% if episode %}<p class="muted">Buat ulang untuk memakai referensi terbaru. Storyboard baru perlu disetujui lagi.</p>{{ post('board', 'Buat ulang storyboard dengan AI', digest, active or issue) }}{% endif %}
+</section>
+<section><p class="eyebrow">04 · Persetujuan &amp; render</p><h2>{{ 'Storyboard disetujui' if item.approval == digest else 'Setujui storyboard' }}</h2>
+  <p>Versi tersimpan: <code>{{ digest }}</code></p>
+  {% if item.approval == digest %}<p>Render berjalan di worker. Jika worker Tahap 3 aktif, tugas menunggu lock produksi bebas.</p>{{ post('render', 'Render versi disetujui', digest, active) }}
+  {% else %}{{ post('approve', 'Setujui versi tersimpan', digest, active) }}{% endif %}
+</section>
+{% endif %}
+{% if tasks %}<section><h2>Riwayat tugas</h2><ul class="items">
+  {% for t in tasks %}<li>#{{ t.id }} {{ operations[t.action] }} · {{ labels[t.status] }}{% if t.message %} · {{ t.message }}{% endif %}
+  {% if t.action == 'render' and t.status == 'done' %} · <a href="{{ url_for('creative.videos', _anchor='video-' ~ t.id) }}">Buka video</a>{% endif %}</li>{% endfor %}
+</ul></section>{% endif %}
+{% endblock %}

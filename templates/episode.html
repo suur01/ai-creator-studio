@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ episode.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('dashboard') }}">Dashboard</a> / <a href="{{ url_for('project', item_id=episode.project_id) }}">Proyek #{{ episode.project_id }}</a></p>
+<h1>{{ episode.title }}</h1><p>{{ episode.description }}</p>
+{% if config.ASSET_MANAGEMENT %}<p><a href="{{ url_for('assets.gallery', project_id=episode.project_id, episode_id=episode.id) }}">Galeri aset episode</a></p>{% endif %}
+<div class="grid">
+  <section><h2>Hasil valid terakhir</h2>{% if latest %}<video controls preload="metadata" src="{{ url_for('video', item_id=latest.id) }}"></video><p><a href="{{ url_for('job', item_id=latest.id) }}">Detail job #{{ latest.id }}</a> · <a href="{{ url_for('video', item_id=latest.id, download=1) }}">Unduh MP4</a></p>{% else %}<p>Belum ada hasil valid.</p>{% endif %}</section>
+  <section><h2>Produksi baru</h2><p>Scene uji kubus, audio sintetis, 720p / 24 fps.</p><form method="post" action="{{ url_for('create_job', item_id=episode.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Perangkat<select name="device"><option>CUDA</option><option>CPU</option></select></label><button>Masuk antrean produksi</button>
+  </form><p>Pastikan worker berjalan di terminal terpisah.</p></section>
+</div>
+<section><h2>Riwayat percobaan</h2><div class="table-wrap"><table><thead><tr><th>Job</th><th>Perangkat</th><th>Status</th><th>Progres</th><th>Dibuat (UTC)</th></tr></thead><tbody>
+{% for j in jobs %}<tr><td><a href="{{ url_for('job', item_id=j.id) }}">#{{ j.id }}</a>{% if j.retry_of_job_id %} (retry #{{ j.retry_of_job_id }}){% endif %}</td><td>{{ j.device }}</td><td><span class="badge {{ j.status }}">{{ j.status }}</span></td><td>{{ j.progress }}%</td><td>{{ j.created_at }}</td></tr>{% else %}<tr><td colspan="5">Belum ada job.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section><h2>Edit episode</h2><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Judul<input name="title" required maxlength="120" value="{{ episode.title }}"></label><label>Deskripsi<textarea name="description" maxlength="2000">{{ episode.description }}</textarea></label><button>Simpan</button></form></section>
+{% endblock %}

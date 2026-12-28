@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "CANDIDATES_NOT_APPROVED_FOR_INSTALLATION",
+  "allowed_download_hosts": ["download.blender.org", "www.python.org", "github.com", "release-assets.githubusercontent.com", "files.pythonhosted.org"],
+  "platforms": ["linux-x86_64", "windows-x86_64"],
+  "python": "3.14.4",
+  "packages": [
+    {
+      "id": "blender-linux", "platform": "linux-x86_64", "version": "4.5.18", "type": "tar.xz",
+      "filename": "blender-4.5.18-linux-x64.tar.xz", "size": 377791068,
+      "url": "https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz",
+      "sha256": "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad",
+      "hash_source": "https://download.blender.org/release/Blender4.5/blender-4.5.18.sha256",
+      "license": "GPL-2.0-or-later; bundled third-party licenses", "executables": ["blender-4.5.18-linux-x64/blender"]
+    },
+    {
+      "id": "blender-windows", "platform": "windows-x86_64", "version": "4.5.18", "type": "zip",
+      "filename": "blender-4.5.18-windows-x64.zip", "size": 398359975,
+      "url": "https://download.blender.org/release/Blender4.5/blender-4.5.18-windows-x64.zip",
+      "sha256": "a30713554b8fe83e92114d7792a75cbc5204333b6edd886852c82195572a6c34",
+      "hash_source": "https://download.blender.org/release/Blender4.5/blender-4.5.18.sha256",
+      "license": "GPL-2.0-or-later; bundled third-party licenses", "executables": ["blender-4.5.18-windows-x64/blender.exe"]
+    },
+    {
+      "id": "python-linux", "platform": "linux-x86_64", "version": "3.14.4+20260408", "type": "tar.gz",
+      "filename": "cpython-3.14.4+20260408-x86_64-unknown-linux-gnu-install_only.tar.gz", "size": 124918377,
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260408/cpython-3.14.4%2B20260408-x86_64-unknown-linux-gnu-install_only.tar.gz",
+      "sha256": "2431e22d39c0dee2c4d785250e2974bea863a61951a2e7edab88a14657a39d73",
+      "hash_source": "https://api.github.com/repos/astral-sh/python-build-standalone/releases/tags/20260408",
+      "license": "PSF and bundled third-party licenses; build project MPL-2.0", "executables": ["python/bin/python3.14"]
+    },
+    {
+      "id": "python-windows", "platform": "windows-x86_64", "version": "3.14.4", "type": "exe",
+      "filename": "python-3.14.4-amd64.exe", "size": 30310128,
+      "url": "https://www.python.org/ftp/python/3.14.4/python-3.14.4-amd64.exe",
+      "sha256": "b571567bd11ea98fd7a2cf85791d2c8557a63b1e04e9d1dae665a275cac87f1b",
+      "hash_source": "https://www.python.org/api/v2/downloads/release_file/5522/",
+      "license": "PSF and bundled third-party licenses", "executables": ["python.exe"]
+    },
+    {
+      "id": "ffmpeg-linux", "platform": "linux-x86_64", "version": "n8.0.1-66-g27b8d1a017", "type": "tar.xz",
+      "filename": "ffmpeg-n8.0.1-66-g27b8d1a017-linux64-gpl-8.0.tar.xz", "size": 140146232,
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-02-28-12-59/ffmpeg-n8.0.1-66-g27b8d1a017-linux64-gpl-8.0.tar.xz",
+      "sha256": "26d2ecd0cefba99f9d1ea92252a3a4f743a58df4c1c3cf9f8bbaaa40b1fca5b0",
+      "hash_source": "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/tags/autobuild-2026-02-28-12-59",
+      "license": "GPL-3.0-or-later reported by ffmpeg -L; redistribution audit pending", "executables": ["ffmpeg-n8.0.1-66-g27b8d1a017-linux64-gpl-8.0/bin/ffmpeg", "ffmpeg-n8.0.1-66-g27b8d1a017-linux64-gpl-8.0/bin/ffprobe"]
+    },
+    {
+      "id": "ffmpeg-windows", "platform": "windows-x86_64", "version": "8.0.1", "type": "zip",
+      "filename": "ffmpeg-8.0.1-essentials_build.zip", "size": 106259850,
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/8.0.1/ffmpeg-8.0.1-essentials_build.zip",
+      "sha256": "e2aaeaa0fdbc397d4794828086424d4aaa2102cef1fb6874f6ffd29c0b88b673",
+      "hash_source": "https://api.github.com/repos/GyanD/codexffmpeg/releases/tags/8.0.1",
+      "license": "GPL version 3 text in ZIP; native build license probe and redistribution audit pending", "executables": ["ffmpeg-8.0.1-essentials_build/bin/ffmpeg.exe", "ffmpeg-8.0.1-essentials_build/bin/ffprobe.exe"]
+    }
+  ],
+  "wheels": [
+    {"name": "blinker", "version": "1.9.0", "platform": "any", "filename": "blinker-1.9.0-py3-none-any.whl", "size": 8458, "sha256": "ba0efaa9080b619ff2f3459d1d500c57bddea4a6b424b60a91141db6fd2f08bc", "url": "https://files.pythonhosted.org/packages/10/cb/f2ad4230dc2eb1a74edf38f1a38b9b52277f75bef262d8908e60d957e13c/blinker-1.9.0-py3-none-any.whl"},
+    {"name": "click", "version": "8.5.1", "platform": "any", "filename": "click-8.5.1-py3-none-any.whl", "size": 126163, "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37", "url": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl"},
+    {"name": "Flask", "version": "3.1.3", "platform": "any", "filename": "flask-3.1.3-py3-none-any.whl", "size": 103424, "sha256": "f4bcbefc124291925f1a26446da31a5178f9483862233b23c0c96a20701f670c", "url": "https://files.pythonhosted.org/packages/7f/9c/34f6962f9b9e9c71f6e5ed806e0d0ff03c9d1b0b2340088a0cf4bce09b18/flask-3.1.3-py3-none-any.whl"},
+    {"name": "itsdangerous", "version": "2.2.0", "platform": "any", "filename": "itsdangerous-2.2.0-py3-none-any.whl", "size": 16234, "sha256": "c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef", "url": "https://files.pythonhosted.org/packages/04/96/92447566d16df59b2a776c0fb82dbc4d9e07cd95062562af01e408583fc4/itsdangerous-2.2.0-py3-none-any.whl"},
+    {"name": "Jinja2", "version": "3.1.6", "platform": "any", "filename": "jinja2-3.1.6-py3-none-any.whl", "size": 134899, "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67", "url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl"},
+    {"name": "MarkupSafe", "version": "3.0.4", "platform": "linux-x86_64", "filename": "markupsafe-3.0.4-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", "size": 23049, "sha256": "a8e9f292fcda89b324f2f5c91d13f1424a153e40fc2756f38ee23b15835ff300", "url": "https://files.pythonhosted.org/packages/8f/db/d7282caf7ab03af44d5d6fdbaa019b35c7d7f1c90588b839c07cba640d6a/markupsafe-3.0.4-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"},
+    {"name": "MarkupSafe", "version": "3.0.4", "platform": "windows-x86_64", "filename": "markupsafe-3.0.4-cp314-cp314-win_amd64.whl", "size": 14501, "sha256": "c1bc67752d5f21013cfe430df4062441714eab79f65a6a05e01505957e9c35fe", "url": "https://files.pythonhosted.org/packages/80/f0/5792ff768a410f93ee3f84fc19345295ffc352d2c936b424cb37e514714c/markupsafe-3.0.4-cp314-cp314-win_amd64.whl"},
+    {"name": "Werkzeug", "version": "3.1.9", "platform": "any", "filename": "werkzeug-3.1.9-py3-none-any.whl", "size": 228700, "sha256": "6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab", "url": "https://files.pythonhosted.org/packages/a1/38/df03f564f43cec2684823f3cccae1a652ee7face1cbaa76fb223096e64d7/werkzeug-3.1.9-py3-none-any.whl"}
+  ]
+}

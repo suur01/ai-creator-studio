@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · AI Creator Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header><a class="brand" href="{{ url_for('home') }}">AI Creator Studio</a>
+    <nav aria-label="Navigasi utama">
+      {% set links = [('home', 'Beranda / Proyek')] %}
+      {% if config.CREATIVE_AVAILABLE %}{% set links = links + [('creative.videos', 'Hasil Video')] %}{% endif %}
+      {% if config.ASSET_MANAGEMENT %}{% set links = links + [('assets.gallery', 'Galeri Aset')] %}{% endif %}
+      {% if config.CREATIVE_AVAILABLE %}{% set links = links + [('creative.providers', 'AI Provider')] %}{% endif %}
+      {% for endpoint, name in links %}<a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == 'home' and request.blueprint == 'studio') %}aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}>{{ name }}</a>{% endfor %}
+    </nav>
+  </header>
+  <main>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<p class="notice {{ category }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Studio lokal · <a href="{{ url_for('dashboard') }}">Produksi Tahap 3</a></footer>
+</body>
+</html>

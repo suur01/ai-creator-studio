@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('assets.gallery', project_id=asset.project_id, episode_id=asset.episode_id) }}">Galeri aset</a> / Aset #{{ asset.id }}</p>
+<h1>{{ asset.name }}</h1>
+{% if config.CREATIVE_AVAILABLE %}<p>{% if asset.episode_id %}<a href="{{ url_for('studio.episode', project_id=asset.project_id, episode_id=asset.episode_id, _anchor='references') }}">Kembali ke aset episode</a>{% else %}<a href="{{ url_for('studio.project', project_id=asset.project_id, _anchor='references') }}">Kembali ke aset proyek</a>{% endif %}</p>{% endif %}
+<div class="grid">
+  <section><h2>File aset</h2>
+    {% if available %}
+      {% if asset.kind == 'image' %}<img class="asset-preview asset-preview-large" src="{{ url_for('assets.preview', asset_id=asset.id) }}" alt="Preview {{ asset.name }}">
+      {% elif asset.kind == 'audio' %}<audio controls preload="none" aria-label="{{ asset.name }}" src="{{ url_for('assets.audio_preview', asset_id=asset.id) }}"></audio>
+      {% else %}<p>Model 3D · {{ asset.format|upper }}</p>{% endif %}
+      <p><a href="{{ url_for('assets.download', asset_id=asset.id) }}">Unduh file asli</a></p>
+    {% else %}<p>File aset tidak tersedia. Periksa penyimpanan lokal.</p>{% endif %}
+    {% if asset.kind == 'model' %}<p>Tersimpan dengan validasi struktural; belum diuji import Blender atau siap render.</p>{% endif %}
+    <h2>Edit nama</h2><form method="post" action="{{ url_for('assets.rename', asset_id=asset.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Nama aset<input name="name" required maxlength="120" value="{{ asset.name }}"></label><button>Simpan</button>
+    </form>
+  </section>
+  <section><h2>Metadata</h2><dl class="asset-meta">
+    {% for key,label in [('original_name','Nama file asli'),('kind','Jenis'),('format','Format'),('mime_type','MIME'),('size_bytes','Ukuran (byte)'),('project_name','Proyek'),('episode_title','Episode'),('storage_path','Lokasi relatif DATA'),('sha256','SHA-256'),('created_at','Upload (UTC)'),('updated_at','Diperbarui (UTC)')] %}
+    <dt>{{ label }}</dt><dd>{{ asset[key] if asset[key] is not none else 'Bersama proyek' }}</dd>{% endfor %}
+  </dl></section>
+</div>
+{% endblock %}

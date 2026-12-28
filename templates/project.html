@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('dashboard') }}">Dashboard</a> / Proyek #{{ project.id }}</p>
+<h1>{{ project.name }}</h1><p>{{ project.description }}</p>
+{% if config.ASSET_MANAGEMENT %}<p><a href="{{ url_for('assets.gallery', project_id=project.id) }}">Galeri aset proyek</a></p>{% endif %}
+<div class="grid">
+  <section><h2>Episode</h2><ul class="items">{% for e in episodes %}<li><a href="{{ url_for('episode', item_id=e.id) }}">{{ e.title }}</a><p>{{ e.description }}</p></li>{% else %}<li>Belum ada episode.</li>{% endfor %}</ul></section>
+  <section><h2>Episode baru</h2><form method="post" action="{{ url_for('create_episode', item_id=project.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Judul<input name="title" required maxlength="120"></label><label>Deskripsi<textarea name="description" maxlength="2000"></textarea></label><button>Buat episode</button>
+  </form></section>
+</div>
+<section><h2>Edit proyek</h2><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Nama<input name="name" required maxlength="120" value="{{ project.name }}"></label>
+  <label>Deskripsi<textarea name="description" maxlength="2000">{{ project.description }}</textarea></label><button>Simpan</button>
+</form></section>
+{% endblock %}

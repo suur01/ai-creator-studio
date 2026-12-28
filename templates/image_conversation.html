@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% from 'studio_parts.html' import path with context %}
+{% block title %}Percakapan gambar{% endblock %}
+{% block content %}
+<div class="image-conversation">
+{{ path(project, episode) }}
+<p class="eyebrow">Creative Brain · {{ episode.title if episode else project.name }}</p>
+<h1>Percakapan gambar</h1>
+<p><a href="{{ url_for('creative.providers', _anchor='image') }}">Pengaturan Image AI</a> ·
+<a href="{{ scope_url('studio.episode' if episode else 'studio.project', project.id, episode.id if episode else none, _anchor='references') }}">Unggah gambar sendiri / lihat aset</a></p>
+{% if issue %}<p class="notice">{{ issue }} Upload tetap tersedia.</p>{% endif %}
+{% if probe and probe.status == 'done' %}<p>Tes generasi tersimpan sudah menghasilkan gambar tervalidasi.</p>
+{% else %}<p>Keberhasilan generasi belum dikonfirmasi untuk konfigurasi ini.</p>{% endif %}
+<section><h2>Pesan baru</h2>
+<p>Pesan dikirim ke Image AI, bukan Text AI. Nama aset tidak dikirim. Konteks proyek/episode dan byte referensi hanya dikirim jika dipilih.</p>
+{% if not issue %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Nama aset<input name="name" maxlength="120" required></label>
+  <label>Instruksi gambar<textarea name="prompt" rows="4" maxlength="4000" required></textarea></label>
+  <label><input type="checkbox" name="include_context" value="1"> Sertakan cuplikan catatan visual dan cerita proyek/episode</label>
+  <label>Gambar referensi untuk edit (opsional)<select name="reference_id"><option value="">Tanpa referensi</option>
+  {% for ref in references %}<option value="{{ ref.id }}">{{ ref.name }} · {{ 'episode ini' if ref.episode_id else 'bersama' }}</option>{% endfor %}</select></label>
+  <small>Edit hanya tersedia jika adapter dan model mendukungnya. Referensi maksimal 10 MiB.</small>
+  <button>Kirim permintaan gambar</button>
+</form>{% endif %}</section>
+<section><h2>Riwayat percakapan dan versi</h2>
+{% if history|selectattr('status','in',('pending','running'))|list %}<p><a href="{{ request.path }}">Muat ulang status antrean</a></p>{% endif %}
+{% for turn in history %}
+<article id="image-{{ turn.task_id }}" class="studio-media">
+  <h3>{{ turn.name }} · Versi #{{ turn.task_id }}</h3>
+  {% if turn.parent_id %}<p>Revisi dari <a href="#image-{{ turn.parent_id }}">versi #{{ turn.parent_id }}</a></p>{% endif %}
+  <p class="studio-copy">{{ turn.prompt }}</p><p>{{ labels[turn.status] }}{% if turn.status == 'done' %} · {{ review_labels[turn.review] }}{% endif %}</p>
+  {% if turn.message %}<p class="notice error">{{ turn.message }}</p>{% endif %}
+  {% if turn.status == 'done' %}
+  {% set episode_id = episode.id if episode else none %}
+  {% set preview = scope_url('images.preview', project.id, episode_id, task_id=turn.task_id) %}
+  <a href="{{ preview }}"><img class="asset-preview" src="{{ preview }}" alt="Preview {{ turn.name }}" loading="lazy"></a>
+    {% if saved.get(turn.task_id) %}<p><a href="{{ url_for('assets.detail', asset_id=saved[turn.task_id]) }}">Buka versi di pustaka aset</a></p>
+    {% else %}
+      {% for action, label in [('approve','Setujui'), ('reject','Tolak'), ('save','Simpan sebagai versi aset')] %}
+      {% if (action == 'approve' and turn.review != 'approved') or (action == 'reject' and turn.review != 'rejected') or (action == 'save' and turn.review == 'approved') %}
+      <form method="post" action="{{ scope_url('images.review', project.id, episode_id, task_id=turn.task_id, action=action) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary">{{ label }}</button>
+      </form>{% endif %}{% endfor %}
+    {% endif %}
+    {% if not issue %}<details><summary>Revisi versi ini</summary>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="parent_id" value="{{ turn.task_id }}">
+        <label>Nama versi baru<input name="name" value="{{ turn.name }}" maxlength="120" required></label>
+        <label>Instruksi revisi<textarea name="prompt" rows="3" maxlength="4000" required></textarea></label>
+        <label><input type="checkbox" name="edit_parent" value="1"> Kirim gambar versi ini sebagai referensi edit jika didukung</label>
+        <small>Tanpa opsi edit, versi baru dibuat dari instruksi terbaru dan beberapa pesan induk, bukan dari piksel gambar lama.</small>
+        <button>Kirim revisi</button>
+      </form></details>{% endif %}
+  {% endif %}
+</article>
+{% else %}<p>Belum ada pesan gambar di lingkup ini.</p>{% endfor %}
+</section>
+</div>
+{% endblock %}

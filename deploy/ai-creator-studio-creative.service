@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Creator Studio Creative Brain queue
+PartOf=ai-creator-studio.service
+
+[Service]
+WorkingDirectory=/var/www/Project/testing/ai-creator-studio
+EnvironmentFile=-%h/.config/ai-creator-studio/backend.env
+ExecStart=/var/www/Project/testing/ai-creator-studio/.venv/bin/python -B -u /var/www/Project/testing/ai-creator-studio/creative_worker.py
+Restart=on-failure
+RestartSec=3
+UMask=0077

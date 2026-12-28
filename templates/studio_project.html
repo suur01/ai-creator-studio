@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'studio_parts.html' import path, cover, references, project_fields, choose with context %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+{{ path(project, current='project') }}
+<section class="studio-heading">{{ cover(project.cover_id, project.name) }}<div>
+<p class="eyebrow">{{ project.genre or 'Proyek' }} · {{ renderer_name(project.renderer_id) }}</p><h1>{{ project.name }}</h1>
+<p class="studio-copy">{{ project.description or 'Belum ada konsep cerita.' }}</p>
+<a class="button" href="#new-episode">Tambah episode</a> <a class="button secondary" href="#references">Aset bersama</a>
+<a class="button secondary" href="{{ url_for('images.conversation', project_id=project.id) }}">Percakapan gambar</a></div></section>
+<section><h2>Episode</h2><ol class="items">{% for e in episodes %}<li><a href="{{ url_for('studio.episode', project_id=project.id, episode_id=e.id) }}">{{ e.title }}</a>
+  {% set state, video = states.get(e.id, ('Draf', false)) %}· {{ state }}{% if video %} · Video tersedia{% endif %}{% if e.description %}<p>{{ e.description|truncate(140) }}</p>{% endif %}</li>
+{% else %}<li>Belum ada episode.</li>{% endfor %}</ol>
+<form id="new-episode" method="post" action="{{ url_for('studio.new_episode', project_id=project.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Judul episode baru<input name="title" maxlength="120" required></label><button>Tambah episode</button></form></section>
+<section><h2>Panduan proyek</h2><p>Catatan karakter, lokasi, dan gaya menjadi panduan bersama untuk setiap episode.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{{ project_fields(draft, genres, renderers, renderer_name, full=true) }}
+{{ choose(assets, draft, 'cover_id', 'image', 'Poster proyek', 'Tanpa poster') }}<button>Simpan detail proyek</button></form></section>
+{{ references(project, assets) }}
+{% endblock %}

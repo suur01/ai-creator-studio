@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}AI Provider{% endblock %}
+{% block content %}
+<p class="eyebrow">Pengaturan studio</p><h1>AI Provider</h1>
+<p>Setiap jenis AI punya konfigurasi sendiri. Kunci yang sudah tersimpan tidak ditampilkan kembali.</p>
+{% if save_error %}<p class="notice error" role="alert"><strong>Konfigurasi tidak disimpan.</strong> {{ save_error }} Konfigurasi sebelumnya tidak diubah.</p>{% endif %}
+{% if not configs and issue %}<p class="notice error" role="alert">{{ issue }}</p>{% endif %}
+<div class="grid">
+{% for saved in configs %}
+{% set c = draft if draft and draft.family == saved.family else saved %}
+<section id="{{ c.family }}">
+  <h2>{{ families[c.family] }}</h2>
+  <h3>Konfigurasi aktif{% if not saved.revision %} (bawaan){% endif %}</h3>
+  <ul>
+    <li>Provider: {{ providers[saved.provider_id] }}</li>
+    <li>Base URL: <span class="notice-value">{{ saved.base_url or '—' }}</span></li>
+    <li>Model ID: <span class="notice-value">{{ saved.model or '—' }}</span></li>
+    <li>Jenis API: {{ api_types[saved.api_type] }}</li>
+    <li>Sumber autentikasi: {{ auth_labels[saved.auth] }}{% if saved.auth != 'none' %} · {{ 'Kunci tersedia' if saved.key_available else 'Kunci belum tersedia' }}{% endif %}</li>
+  </ul>
+  {% if c.family == 'text' %}
+    <p>9Router dan gateway kompatibel: mulai dengan <b>Chat Completions</b> dan <b>Prompt JSON</b> jika dukungan schema belum diketahui. Untuk OpenAI langsung, kosongkan Base URL agar memakai default.</p>
+  {% elif c.family == 'tts' %}<p>Produksi sekarang memakai eSpeak NG Indonesia. Pengaturan provider eksternal bisa disimpan, belum dipakai renderer.</p>
+  {% elif c.family == 'image' %}<p>Adapter gambar: 9Router dengan jenis API <b>Images</b>. Kunci gateway, model dan kuota terpisah dari Text AI. Simpan Base URL untuk memeriksa daftar model; Model ID dapat diisi kemudian.</p>
+  {% else %}<p>Konfigurasi tersimpan saja. Adapter dan tes koneksi belum tersedia.</p>{% endif %}
+  <form method="post" action="{{ url_for('creative.providers') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="family" value="{{ c.family }}">
+    <label>Provider<select name="provider_id">{% for id, label in providers.items() if (c.family != 'text' or id != 'local') and (c.family != 'image' or id in ('9router', 'local', c.provider_id)) %}
+      <option value="{{ id }}" {% if id == c.provider_id %}selected{% endif %}>{{ label }}{{ ' (adapter Text AI belum tersedia)' if c.family == 'text' and id not in text_ids else '' }}</option>{% endfor %}</select></label>
+    <label>Base URL<input name="base_url" value="{{ c.base_url }}" maxlength="512" placeholder="http://127.0.0.1:20128/v1" spellcheck="false"></label>
+    <label>Model ID<input name="model" value="{{ c.model }}" maxlength="200" placeholder="Model ID persis seperti pada provider" spellcheck="false"></label>
+    <label>Jenis API<select name="api_type">{% for id, name in api_types.items() if (c.family != 'text' or id in ['responses', 'chat/completions', 'native']) and (c.family != 'image' or id in ('images', 'local', c.api_type)) %}
+      <option value="{{ id }}" {% if id == c.api_type %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {% if c.family == 'text' %}<label>Mode JSON<select name="output_mode">{% for id, name in formats.items() %}<option value="{{ id }}" {% if id == c.output_mode %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {% else %}<input type="hidden" name="output_mode" value="{{ c.output_mode }}">{% endif %}
+    {% if c.family == 'image' %}
+    <label>Ukuran gambar<input name="size" maxlength="11" value="{{ image_options.size }}" placeholder="Default model"></label>
+    <label>Kualitas gambar<input name="quality" maxlength="32" value="{{ image_options.quality }}" placeholder="Default model"></label>
+    <small>Isi hanya jika parameter muncul pada detail model; gunakan nilai yang diterima provider.</small>
+    {% endif %}
+    <label>Sumber autentikasi<select name="auth">
+    {% for id, label in [('env','Variabel lingkungan backend'), ('saved','API Key tersimpan'), ('none','Tanpa API Key (endpoint lokal saja)')] %}
+      <option value="{{ id }}" {% if id == c.auth %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>API Key baru<input type="password" name="api_key" maxlength="4096" autocomplete="new-password" placeholder="Tidak ditampilkan kembali" aria-describedby="key-help-{{ c.family }}"></label>
+    <small id="key-help-{{ c.family }}">Jika mengisi kunci di formulir, pilih “API Key tersimpan”. Kosongkan untuk mempertahankan kunci tersimpan pada provider dan Base URL yang sama. Setelah gagal simpan, isi ulang kunci baru bila diperlukan.</small>
+    {% if saved.env_names %}<p class="muted">Variabel untuk provider aktif: {{ saved.env_names|join(' atau ') }}</p>{% endif %}
+    <p class="muted">Pakai endpoint tepercaya. Kunci dan brief dikirim hanya ke provider yang dipilih. {{ 'Mengubah sumber autentikasi Image AI tidak menghapus kunci lama untuk endpoint yang sama.' if c.family == 'image' else 'Pilih sumber lain untuk mengosongkan kunci tersimpan.' }}</p>
+    <button>Simpan konfigurasi</button>
+  </form>
+  {% if c.family == 'text' %}
+    <h3 id="connection-test">Tes koneksi Text AI</h3>
+    {% if issue %}<p class="notice">{{ issue }}</p>{% endif %}
+    <form class="spaced" method="post" action="{{ url_for('creative.test_provider') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="secondary" {% if issue or active_probe %}disabled{% endif %}>Test Connection</button>
+    </form>
+    <p class="muted">Tes memakai konfigurasi aktif, bukan isian yang belum disimpan. Tes mengirim permintaan JSON kecil ke model dan dapat memakai kuota.</p>
+    {% if probe and probe.status == 'done' %}<p class="notice success" role="status">Tes koneksi berhasil. Model memberi respons JSON yang valid.</p>
+    {% elif probe and probe.status == 'failed' %}<p class="notice error" role="alert">Tes koneksi gagal. {{ probe.message or 'Coba lagi.' }}</p>
+    {% elif active_probe %}<p class="notice" role="status">{{ 'Tes koneksi dalam antrean.' if probe and probe.status == 'pending' else 'Tes koneksi sedang diproses.' if probe else 'Tunggu tes konfigurasi sebelumnya selesai.' }}</p>
+    {% else %}<p>Konfigurasi aktif belum diuji.</p>{% endif %}
+    {% if active_probe %}<a href="{{ url_for('creative.providers', _anchor='connection-test') }}">Muat ulang status tes</a>{% endif %}
+  {% elif c.family == 'image' %}
+    <h3>Pemeriksaan dan tes Image AI</h3>
+    <p>Gunakan konfigurasi tersimpan. Katalog dan metadata bukan bukti inferensi. Tes membuat satu gambar, dapat memakai kuota, dan menyimpan preview di luar pustaka aset.</p>
+    {% for action, label in [('inspect','Periksa model gambar'), ('test','Tes generasi tersimpan')] %}
+    <form method="post" action="{{ url_for('images.provider', action=action) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary">{{ label }}</button>
+    </form>
+    {% endfor %}
+    {% if image_probe and image_probe.status == 'done' %}
+    <p class="notice success">Tes generasi melalui 9Router menghasilkan gambar tervalidasi untuk revisi konfigurasi ini.</p>
+    <img class="asset-preview" src="{{ url_for('images.test_preview', task_id=image_probe.id) }}" alt="Preview tes Image AI">
+    {% elif image_probe and image_probe.status == 'failed' %}<p class="notice error">Tes generasi gagal. {{ image_probe.message }}</p>
+    {% elif image_probe %}<p class="notice">Tes dijadwalkan. <a href="{{ url_for('creative.providers', _anchor='image') }}">Muat ulang status</a>.</p>
+    {% else %}<p>Belum ada tes generasi berhasil untuk konfigurasi tersimpan.</p>{% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

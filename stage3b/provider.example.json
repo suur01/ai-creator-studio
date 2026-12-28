@@ -1,0 +1,7 @@
+{
+  "active_provider": "9router",
+  "providers": {
+    "9router": {"base_url": null, "api_key_env": "STUDIO_9ROUTER_API_KEY"},
+    "openai-compatible": {"base_url": null, "api_key_env": "STUDIO_OPENAI_API_KEY"}
+  }
+}

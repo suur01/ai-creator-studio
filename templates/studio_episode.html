@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from 'studio_parts.html' import path, cover, references, choose with context %}
+{% block title %}{{ episode.title }}{% endblock %}
+{% block content %}
+{{ path(project, episode, 'episode') }}
+<section class="studio-heading">{{ cover(episode.cover_id or project.cover_id, episode.title) }}<div>
+<p class="eyebrow">Episode · {{ renderer_name(production.renderer_id if production else project.renderer_id) }}</p><h1>{{ episode.title }}</h1>
+<p class="studio-copy">{{ episode.description or 'Tambahkan sinopsis atau tulis cerita episode.' }}</p>
+{% if production %}<a class="button" href="{{ url_for('studio.production', project_id=project.id, episode_id=episode.id) }}">Buka Production Studio</a>
+{% elif project.renderer_id %}<form method="post" action="{{ url_for('studio.production', project_id=project.id, episode_id=episode.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Buka Production Studio</button></form>
+{% else %}<p><a href="{{ url_for('studio.project', project_id=project.id) }}">Pilih renderer di detail proyek</a> untuk membuka studio.</p>{% endif %}
+<a class="button secondary" href="{{ url_for('images.conversation', project_id=project.id, episode_id=episode.id) }}">Percakapan gambar</a>
+</div></section>
+<section><h2>Materi episode</h2>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Judul episode<input name="title" maxlength="120" required value="{{ draft.title or '' }}"></label>
+<label>Sinopsis<textarea name="description" maxlength="2000" rows="3">{{ draft.description or '' }}</textarea></label>
+<label>Cerita lengkap<textarea name="story_text" maxlength="12000" rows="9">{{ draft.story_text or '' }}</textarea></label>
+<small>Cerita lengkap tersimpan di episode. Permintaan AI memakai cuplikan awal karena batas brief. Untuk mengendalikan seluruh cerita produksi, tulis beat per panel di Production Studio.</small>
+<label>Karakter tambahan atau yang dipakai<textarea name="characters" maxlength="2000" rows="3">{{ draft.characters or '' }}</textarea></label>
+<label>Lokasi dan suasana<textarea name="locations" maxlength="2000" rows="3">{{ draft.locations or '' }}</textarea></label>
+<label>Catatan narasi, musik, dan efek suara<textarea name="sound_notes" maxlength="2000" rows="3">{{ draft.sound_notes or '' }}</textarea></label>
+<label>Target durasi (detik)<input type="number" name="target_seconds" min="1" max="3600" value="{{ draft.target_seconds or '' }}"></label>
+<small>Target ini catatan kreatif. Durasi render mengikuti profil renderer.</small>
+{{ choose(assets, draft, 'cover_id', 'image', 'Gambar referensi episode', 'Gunakan poster proyek bila ada') }}
+{{ choose(assets, draft, 'voice_id', 'audio', 'Referensi narasi atau voice-over', 'Tanpa referensi') }}
+{{ choose(assets, draft, 'music_id', 'audio', 'Referensi musik atau efek suara', 'Tanpa referensi') }}
+<p class="muted">Ubah materi di sini untuk permintaan AI berikutnya. Cerita produksi dan storyboard yang sudah tersimpan tidak ditimpa otomatis.</p>
+<button>Simpan episode</button></form></section>
+<section><h2>Panduan yang diwariskan</h2><dl><dt>Karakter bersama</dt><dd class="studio-copy">{{ project.characters or 'Belum ada.' }}</dd>
+<dt>Lokasi bersama</dt><dd class="studio-copy">{{ project.locations or 'Belum ada.' }}</dd>
+<dt>Gaya visual</dt><dd class="studio-copy">{{ project.visual_style or 'Belum ada.' }}</dd></dl></section>
+{{ references(project, assets, episode) }}
+<section><h2>Hasil produksi</h2><ul class="items">{% for r in results %}<li>{% if r.status == 'done' %}<a href="{{ url_for('creative.videos', _anchor='video-' ~ r.id) }}">Tonton video</a>{% else %}<a href="{{ url_for('studio.production', project_id=project.id, episode_id=episode.id) }}">Lihat status render</a>{% endif %}</li>{% endfor %}
+{% for job in legacy_jobs %}<li><a href="{{ url_for('job', item_id=job.id) }}">Produksi Tahap 3 #{{ job.id }}</a></li>{% endfor %}
+{% if not results and not legacy_jobs %}<li>Belum ada hasil. Mulai dari Production Studio.</li>{% endif %}</ul></section>
+{% endblock %}

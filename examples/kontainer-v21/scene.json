@@ -1,0 +1,84 @@
+{
+  "fps": 24,
+  "frames": 1848,
+  "duration_seconds": 77,
+  "scenes": [
+    {
+      "start_frame": 0,
+      "end_frame_exclusive": 193,
+      "description": "Pembuka: dua kontainer bekas di lahan kosong"
+    },
+    {
+      "start_frame": 193,
+      "end_frame_exclusive": 611,
+      "description": "Pengangkatan, penumpukan, dan pemasangan jendela serta pintu kaca"
+    },
+    {
+      "start_frame": 611,
+      "end_frame_exclusive": 869,
+      "description": "Penataan interior: ruang keluarga, dapur fungsional, dan kamar tidur"
+    },
+    {
+      "start_frame": 869,
+      "end_frame_exclusive": 1146,
+      "description": "Masalah penggunaan tangga luar saat hujan deras"
+    },
+    {
+      "start_frame": 1146,
+      "end_frame_exclusive": 1416,
+      "description": "Solusi: pembukaan lantai dan pemasangan tangga kayu di dalam rumah"
+    },
+    {
+      "start_frame": 1416,
+      "end_frame_exclusive": 1638,
+      "description": "Penghuni menaiki tangga dalam menuju lantai atas dengan nyaman"
+    },
+    {
+      "start_frame": 1638,
+      "end_frame_exclusive": 1848,
+      "description": "Rumah kontainer selesai saat senja tanpa tangga luar"
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.6,
+      "end": 7.473125,
+      "text": "Pernahkah Anda membayangkan, dua kontainer bekas pengangkut barang ini disulap menjadi rumah dua lantai yang nyaman?"
+    },
+    {
+      "start": 8.373125,
+      "end": 16.936854166666667,
+      "text": "Dengan perencanaan yang matang, kontainer biru diletakkan sebagai lantai dasar. Lalu, kontainer merah diangkat dan disusun tepat di atasnya."
+    },
+    {
+      "start": 17.386854166666666,
+      "end": 24.91825,
+      "text": "Dinding baja pun dipotong, lalu dipasangi jendela kaca lebar serta pintu geser agar cahaya alami masuk dengan leluasa."
+    },
+    {
+      "start": 25.81825,
+      "end": 35.6146875,
+      "text": "Di bagian dalam, lantai bawah ditata menjadi ruang keluarga yang hangat dan dapur fungsional. Sementara itu, lantai atas disiapkan sebagai kamar tidur yang tenang."
+    },
+    {
+      "start": 36.5646875,
+      "end": 47.141395833333334,
+      "text": "Namun, rancangan awal menempatkan tangga di luar rumah. Saat hujan deras mengguyur, penghuni harus keluar memakai payung dan melewati anak tangga yang licin dan basah!"
+    },
+    {
+      "start": 48.09139583333333,
+      "end": 58.459125,
+      "text": "Solusinya, tangga dipindahkan ke bagian dalam rumah. Lantai atas dibuka secukupnya dan dipasangi tangga kayu yang kokoh, agar akses antarlantai aman dan terlindung."
+    },
+    {
+      "start": 59.359125,
+      "end": 67.66385416666667,
+      "text": "Kini, penghuni dapat melangkah naik dari ruang keluarga menuju kamar tidur di lantai atas dengan nyaman, tanpa perlu keluar rumah lagi."
+    },
+    {
+      "start": 68.61385416666667,
+      "end": 75.29572916666666,
+      "text": "Dua kontainer bekas pun berubah menjadi rumah dua lantai yang modern, hangat, dan terlindung dari cuaca."
+    }
+  ]
+}

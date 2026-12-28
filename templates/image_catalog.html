@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Pemeriksaan Image AI{% endblock %}
+{% block content %}
+<h1>Pemeriksaan Image AI · 9Router</h1>
+<p><a href="{{ url_for('creative.providers', _anchor='image') }}">Kembali ke konfigurasi Image AI</a></p>
+<section><h2>Daftar GET <code>/v1/models/image</code></h2>
+<p>{{ check.count }} Model ID. Daftar ini bukan hasil tes generasi.</p>
+{% if check.catalog %}<ul>{% for id in check.catalog %}<li><code class="notice-value">{{ id }}</code></li>{% endfor %}</ul>
+{% if check.count > 200 %}<p>Hanya 200 ID pertama ditampilkan.</p>{% endif %}
+{% else %}<p>Tidak ada model gambar dalam daftar. Hubungkan provider gambar di 9Router.</p>{% endif %}</section>
+{% if model %}<section><h2>Detail model tersimpan</h2>
+<p><code class="notice-value">{{ model }}</code> · {{ 'Ada' if check.listed else 'Tidak ada' }} di daftar gambar.</p>
+{% if check.info %}<ul>
+<li>Endpoint: <code>/v1/images/generations</code></li>
+<li>Parameter terdaftar: {{ check.info.params|sort|join(', ') or 'tidak dicantumkan' }}</li>
+<li>Generasi tanpa referensi: {{ 'didukung menurut metadata' if check.info.text else 'tidak didukung' }}</li>
+<li>Edit dengan gambar: {{ 'tersedia pada adapter Studio, belum dibuktikan oleh pemeriksaan ini' if check.info.edit else 'tidak didukung oleh kombinasi model dan adapter Studio ini' }}</li>
+</ul>{% elif check.issue %}<p class="notice error">{{ check.issue }}</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

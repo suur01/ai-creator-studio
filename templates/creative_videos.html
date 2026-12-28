@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Hasil Video{% endblock %}
+{% block content %}
+<p class="eyebrow">Produksi</p><h1>Hasil Video</h1>
+<section><h2>Hasil proyek kreatif</h2><ul class="items">
+  {% for j in jobs %}{% set e = episodes.get(j.episode_id) %}<li id="video-{{ j.id }}">
+    {% if e %}<a href="{{ url_for('studio.project', project_id=e.project_id) }}">{{ e.name }}</a> / <a href="{{ url_for('studio.episode', project_id=e.project_id, episode_id=e.id) }}">{{ e.title }}</a>
+    {% else %}<a href="{{ url_for('creative.project', item_id=j.project_id) }}">{{ j.name }}</a>{% endif %} · #{{ j.id }} · {{ labels[j.status] }}
+    {% if j.status == 'done' %}<p><a href="{{ url_for('creative.video', task_id=j.id, download=1) }}">Unduh MP4</a>{% if j.id in storyboards %} · <a href="{{ url_for('creative.rendered_storyboard', task_id=j.id) }}">Lihat storyboard hasil render</a>{% endif %}</p><video controls preload="none" src="{{ url_for('creative.video', task_id=j.id) }}"></video>{% endif %}</li>
+  {% else %}<li>Belum ada render kreatif. <a href="{{ url_for('home') }}">Buka proyek</a> untuk mulai.</li>{% endfor %}
+</ul></section>
+<section><h2>Hasil Produksi Tahap 3</h2><ul class="items">
+  {% for job in legacy %}{% set e = episodes[job.episode_id] %}<li>
+  <a href="{{ url_for('studio.project', project_id=e.project_id) }}">{{ e.name }}</a> / <a href="{{ url_for('studio.episode', project_id=e.project_id, episode_id=e.id) }}">{{ e.title }}</a> · <a href="{{ url_for('job', item_id=job.id) }}">Buka hasil #{{ job.id }}</a></li>
+  {% else %}<li>Belum ada video dari Tahap 3.</li>{% endfor %}
+</ul><p><a href="{{ url_for('dashboard') }}">Buka alur Produksi Tahap 3</a></p></section>
+<section><p class="eyebrow">Referensi · bukan hasil proyek baru</p><h2>M3 Visual Roki 002</h2><p>Baseline visual yang diterima. Tidak ditimpa oleh render web.</p>
+  <video controls preload="metadata" src="{{ url_for('creative.baseline') }}"></video>
+</section>
+{% endblock %}

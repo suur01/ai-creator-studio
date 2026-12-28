@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Job #{{ job.id }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('dashboard') }}">Dashboard</a> / <a href="{{ url_for('episode', item_id=job.episode_id) }}">Episode #{{ job.episode_id }}</a></p>
+<h1>Job #{{ job.id }}</h1>
+<section id="monitor" data-url="{{ url_for('job_status', item_id=job.id) }}" data-status="{{ job.status }}">
+  <p>Perangkat: <strong>{{ job.device }}</strong> · <span id="status" class="badge {{ job.status }}">{{ job.status }}</span></p>
+  <label for="progress">Progres: <span id="percent">{{ job.progress }}%</span></label><progress id="progress" max="100" value="{{ job.progress }}"></progress>
+  <p id="stage" aria-live="polite">{{ job.stage }}</p><p id="error" role="status">{{ job.error_message or '' }}</p><p id="connection" role="status"></p>
+  <p>Dibuat (UTC): {{ job.created_at }} · Mulai: {{ job.started_at or '—' }} · Selesai: {{ job.finished_at or '—' }}</p>
+  {% if job.status == 'Failed' %}<form action="{{ url_for('retry', item_id=job.id) }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Perangkat retry<select name="device">{% for d in ['CUDA','CPU'] %}<option {% if d == job.device %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label><button>Retry sebagai job baru</button></form>{% endif %}
+</section>
+{% if result %}<section><h2>Hasil valid</h2><video controls preload="metadata" src="{{ url_for('video', item_id=job.id) }}"></video><p><a href="{{ url_for('video', item_id=job.id, download=1) }}">Unduh MP4</a></p>
+  <div class="stats"><div><strong>{{ result.frames }}</strong> Frame</div><div><strong>{{ result.video_seconds|round(3) }} s</strong> Video</div><div><strong>{{ result.audio_seconds }} s</strong> Audio</div><div><strong>{{ result.render_seconds }} s</strong> Render</div></div>
+  <h3>Validasi sinkronisasi</h3><table><thead><tr><th>Cue (s)</th><th>Frame</th><th>Selisih (ms)</th></tr></thead><tbody>{% for c in result.cues %}<tr><td>{{ c.expected_seconds }}</td><td>{{ c.visual_frame }}</td><td>{{ c.delta_ms }}</td></tr>{% endfor %}</tbody></table><p>Validasi pipeline: {{ result.status }}</p></section>{% endif %}
+<section><h2>Log produksi</h2><p>16 KB terakhir per log. Refresh otomatis saat job aktif.</p><pre id="logs">{% for name, text in job.logs.items() %}--- {{ name }} ---
+{{ text }}
+{% else %}Menunggu log...{% endfor %}</pre><div id="log-links">{% for name in job.logs %}<a href="{{ url_for('log_file', item_id=job.id, name=name.split('/')[-1]) }}">{{ name.split('/')[-1] }}</a> {% endfor %}</div></section>
+<section><details><summary>Snapshot konfigurasi</summary><pre>{{ job_config|tojson(indent=2) }}</pre></details><p>Direktori: <code>{{ job.artifact_dir }}</code></p></section>
+<script src="{{ url_for('static', filename='js/monitor.js') }}" defer></script>
+{% endblock %}

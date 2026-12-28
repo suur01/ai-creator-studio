@@ -1,0 +1,52 @@
+{% macro path(project=none, episode=none, current=none) %}
+<nav class="breadcrumbs" aria-label="Lokasi di studio">
+  <a href="{{ url_for('home') }}">Proyek</a>
+  {% if project %}<span aria-hidden="true">/</span>{% if current == 'project' %}<span aria-current="page">{{ project.name }}</span>{% else %}<a href="{{ url_for('studio.project', project_id=project.id) }}">{{ project.name }}</a>{% endif %}{% endif %}
+  {% if episode %}<span aria-hidden="true">/</span>{% if current == 'episode' %}<span aria-current="page">{{ episode.title }}</span>{% else %}<a href="{{ url_for('studio.episode', project_id=project.id, episode_id=episode.id) }}">{{ episode.title }}</a>{% endif %}{% endif %}
+  {% if current == 'production' %}<span aria-hidden="true">/</span><span aria-current="page">Production Studio</span>{% endif %}
+</nav>
+{% endmacro %}
+
+{% macro cover(id, title) %}
+{% if id %}<img class="studio-cover" src="{{ url_for('assets.preview', asset_id=id) }}" alt="Poster {{ title }}" loading="lazy">
+{% else %}<div class="studio-cover studio-cover-empty" aria-hidden="true">{{ title[:2]|upper }}</div>{% endif %}
+{% endmacro %}
+
+{% macro choose(assets, draft, key, kind, title, empty) %}
+<label>{{ title }}<select name="{{ key }}"><option value="">{{ empty }}</option>
+{% for a in assets if a.kind == kind %}<option value="{{ a.id }}" {% if a.id|string == draft[key]|string %}selected{% endif %}>{{ a.name }}{% if not a.episode_id %} · bersama{% endif %}</option>{% endfor %}</select></label>
+{% endmacro %}
+
+{% macro project_fields(draft, genres, renderers, renderer_name, full=false) %}
+<label>Judul proyek<input name="name" maxlength="120" required value="{{ draft.name or '' }}"></label>
+<label>Deskripsi dan konsep utama<textarea name="description" maxlength="2000" rows="4">{{ draft.description or '' }}</textarea></label>
+<div class="studio-form-grid">
+<label>Genre<select name="genre">{% for genre in genres %}<option {% if genre == draft.genre %}selected{% endif %}>{{ genre }}</option>{% endfor %}</select></label>
+<label>Renderer<select name="renderer_id"><option value="">Pilih nanti</option>{% for renderer in renderers %}<option value="{{ renderer }}" {% if renderer == draft.renderer_id %}selected{% endif %}>{{ renderer_name(renderer) }}</option>{% endfor %}</select></label>
+</div>
+<small>Genre tidak membatasi cerita. Hanya modul yang terpasang bisa dipilih untuk produksi. Studio episode yang sudah dibuat mempertahankan renderernya.</small>
+{% if full %}
+<label>Karakter bersama<textarea name="characters" rows="3" maxlength="2000">{{ draft.characters or '' }}</textarea></label>
+<label>Lokasi dan lingkungan bersama<textarea name="locations" rows="3" maxlength="2000">{{ draft.locations or '' }}</textarea></label>
+<label>Panduan gaya visual<textarea name="visual_style" rows="3" maxlength="2000">{{ draft.visual_style or '' }}</textarea></label>
+{% endif %}
+{% endmacro %}
+
+{% macro references(project, assets, episode=none) %}
+<section id="references"><h2>{{ 'Aset episode' if episode else 'Aset bersama' }}</h2>
+<p>{{ 'Aset bersama diwariskan. Aset khusus episode ini tidak terlihat di episode lain.' if episode else 'Unggah poster, referensi karakter, lingkungan, atau audio untuk dipakai kembali di episode.' }}</p>
+<div class="studio-media-grid">{% for a in assets %}
+  <article class="studio-media">{% if a.kind == 'image' %}<a href="{{ url_for('assets.detail', asset_id=a.id) }}"><img class="asset-preview" src="{{ url_for('assets.preview', asset_id=a.id) }}" alt="{{ a.name }}" loading="lazy"></a>{% endif %}
+  <a href="{{ url_for('assets.detail', asset_id=a.id) }}">{{ a.name }}</a> <small>{{ 'Episode ini' if a.episode_id else 'Bersama' }}</small>
+  {% if a.kind == 'audio' %}<audio controls preload="none" aria-label="{{ a.name }}" src="{{ url_for('assets.audio_preview', asset_id=a.id) }}"></audio>{% endif %}</article>
+{% else %}<p>Belum ada aset.</p>{% endfor %}</div>
+<details open><summary>Unggah gambar atau audio</summary>
+<form method="post" action="{{ url_for('assets.upload', context='studio') }}" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="project_id" value="{{ project.id }}">
+  <input type="hidden" name="episode_id" value="{{ episode.id if episode else '' }}">
+  <label>Nama aset<input name="name" maxlength="120" required></label>
+  <label>Berkas<input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.wav,.mp3" required></label>
+  <p class="muted">PNG, JPEG, WebP hingga 20 MiB · WAV, MP3 hingga 100 MiB.</p>
+  <button>Unggah aset</button>
+</form></details></section>
+{% endmacro %}
