@@ -2,6 +2,70 @@
 
 Studio lokal, satu pengguna. Beranda menampilkan library proyek. Setiap proyek dapat punya banyak episode, dengan Production Studio tersendiri per episode. Creative Brain dan Produksi Tahap 3 tetap punya antrean terpisah. Alur Tahap 3 tersedia di `/legacy`.
 
+## Instalasi Cepat (Linux & Windows)
+
+Prasyarat utama:
+- **Python 3.10+** (disarankan Python 3.12–3.14)
+- **Blender 4.5 LTS** (pastikan `blender` ada di `PATH` atau set `BLENDER_BIN`)
+- **FFmpeg & ffprobe** (pastikan ada di `PATH`)
+
+### 1. Clone & Jalankan Installer
+
+**Linux / macOS:**
+```bash
+git clone git@github.com:suur01/ai-creator-studio.git
+cd ai-creator-studio
+./install.sh
+# Atau sertakan piper-tts untuk skrip video mandiri (examples/kontainer-v21):
+./install.sh --with-tts
+```
+
+**Windows (CMD / PowerShell):**
+```bat
+git clone git@github.com:suur01/ai-creator-studio.git
+cd ai-creator-studio
+install.bat
+REM Atau sertakan piper-tts untuk skrip video mandiri (examples\kontainer-v21):
+install.bat --with-tts
+```
+
+Installer akan membuat `.venv`, memasang dependensi dari `requirements-creative.txt`, menjalankan `pip check`, serta memeriksa lokasi `blender`, `ffmpeg`, dan `ffprobe`. Gunakan `--check-only` untuk memeriksa environment tanpa mengubah `.venv`.
+
+### 2. Menjalankan Aplikasi Web & Worker
+
+Jalankan dua terminal di direktori `ai-creator-studio`, lalu buka `http://127.0.0.1:5000/`:
+
+**Linux:**
+```bash
+.venv/bin/python -B app.py
+.venv/bin/python -B creative_worker.py
+# Untuk antrean lama (/legacy): .venv/bin/python -B worker.py --once
+```
+
+**Windows:**
+```bat
+.venv\Scripts\python.exe -B app.py
+.venv\Scripts\python.exe -B creative_worker.py
+REM Untuk antrean lama (/legacy): .venv\Scripts\python.exe -B worker.py --once
+```
+
+> **Catatan Windows:** `worker.py` dan `creative_worker.py` kini memakai `file_lock.py` (otomatis memilih `fcntl` di Linux dan `msvcrt` di Windows). Fitur Creative Brain Roki (`STUDIO_CREATIVE_SOURCE`) tetap memerlukan workspace produksi eksternal `source/production` bila ingin merender karakter Roki.
+
+### 3. Menjalankan Produksi Mandiri Video Kontainer (`examples/kontainer-v21/`)
+
+Folder `examples/kontainer-v21/` berisi skrip dan resep produksi video 3D **Dua Kontainer Disulap Menjadi Rumah Nyaman (Versi 2.1, 77 detik, 1.848 frame)** yang dapat dijalankan di Linux maupun Windows:
+
+1. Salin `examples/kontainer-v21/` ke folder kerja baru (misalnya `work/kontainer-v21`).
+2. Unduh model TTS Piper `id_ID-news_tts-medium.onnx` dan `.onnx.json` ke folder kerja tersebut *(catatan lisensi: dataset `s-sakti/data_indsp_news_tts` berlisensi **CC BY-NC-SA 4.0** / nonkomersial)*.
+3. Jalankan secara berurutan di folder kerja:
+   ```bash
+   python -B voice.py > lines.log
+   python -B sound.py
+   python -B test_stair_contact.py
+   blender -t 6 -b --factory-startup --python-exit-code 1 -P house.py -- frames
+   ffmpeg -nostdin -n -v error -xerror -framerate 24 -start_number 1 -i frames/%04d.png -i mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 128k -ar 48000 -ac 1 -movflags +faststart -movie_timescale 48000 result.mp4
+   ```
+
 ## Creative Brain — jalur produksi video awal
 
 Creative Brain tersedia lewat web dan CLI. Renderer `cartoon-3d-roki-v1` memakai profil dan gaya `potongan-singkat-kontinu-v1` dari baseline M3 Visual Roki 002 yang diterima; hasil lama tidak ditimpa. Narasi memakai eSpeak NG lokal. Genre disimpan terpisah dari renderer; pilihan renderer mengikuti modul yang terdaftar di Creative Brain. Saat ini hanya modul Roki yang terpasang.

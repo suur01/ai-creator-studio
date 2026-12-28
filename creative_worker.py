@@ -1,12 +1,12 @@
 """Persistent Creative queue; legacy worker unchanged and render lock shared."""
 import argparse
-import fcntl
 import os
 import signal
 import sys
 import time
 
 import creative_service as service
+from file_lock import try_lock_nonblocking
 
 
 def process_one():
@@ -20,7 +20,7 @@ def process_one():
             if task['action'] == 'render':
                 lock = (service.DATA / 'worker.lock').open('a')
                 try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    try_lock_nonblocking(lock)
                 except BlockingIOError:
                     lock.close()
                     lock = None
@@ -83,7 +83,7 @@ def main():
     service.init()
     with (service.DATA / 'creative-worker.lock').open('a') as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try_lock_nonblocking(lock)
         except BlockingIOError:
             print('Worker Creative sudah aktif.', file=sys.stderr)
             return 1
