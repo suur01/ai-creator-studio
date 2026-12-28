@@ -51,20 +51,25 @@ REM Untuk antrean lama (/legacy): .venv\Scripts\python.exe -B worker.py --once
 
 > **Catatan Windows:** `worker.py` dan `creative_worker.py` kini memakai `file_lock.py` (otomatis memilih `fcntl` di Linux dan `msvcrt` di Windows). Fitur Creative Brain Roki (`STUDIO_CREATIVE_SOURCE`) tetap memerlukan workspace produksi eksternal `source/production` bila ingin merender karakter Roki.
 
-### 3. Menjalankan Produksi Mandiri Video Kontainer (`examples/kontainer-v21/`)
+### 3. Menjalankan Produksi Mandiri dengan Engine Reusable (`engine/`)
 
-Folder `examples/kontainer-v21/` berisi skrip dan resep produksi video 3D **Dua Kontainer Disulap Menjadi Rumah Nyaman (Versi 2.1, 77 detik, 1.848 frame)** yang dapat dijalankan di Linux maupun Windows:
+Untuk membuat proyek atau bab baru tanpa mengulang kode audio, overlay, maupun encoding FFmpeg, gunakan modul `engine/`:
+- `engine/audio_pipeline.py`: Membaca `script.json` → menyintesis narasi, musik, ambience, ducking, `mix.wav`, `scene.json`, `storyboard.md`.
+- `engine/overlay_pipeline.py`: Menerapkan badge & *lower-third* dari `script.json`.
+- `engine/blender_utils.py`: Helper Blender bersama (`SceneBuilder`, `setup_scene`, `smooth`).
+- `engine/produce.py`: Satu perintah untuk menjalankan seluruh pipeline.
 
-1. Salin `examples/kontainer-v21/` ke folder kerja baru (misalnya `work/kontainer-v21`).
-2. Unduh model TTS Piper `id_ID-news_tts-medium.onnx` dan `.onnx.json` ke folder kerja tersebut *(catatan lisensi: dataset `s-sakti/data_indsp_news_tts` berlisensi **CC BY-NC-SA 4.0** / nonkomersial)*.
-3. Jalankan secara berurutan di folder kerja:
-   ```bash
-   python -B voice.py > lines.log
-   python -B sound.py
-   python -B test_stair_contact.py
-   blender -t 6 -b --factory-startup --python-exit-code 1 -P house.py -- frames
-   ffmpeg -nostdin -n -v error -xerror -framerate 24 -start_number 1 -i frames/%04d.png -i mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 128k -ar 48000 -ac 1 -movflags +faststart -movie_timescale 48000 result.mp4
-   ```
+Contoh menjalankan proyek **Icon of the Seas — Bab 1** (`projects/icon-of-the-seas/bab-01/`):
+```bash
+# 1) Uji cepat audio + lembar kontak storyboard (24 shot):
+.venv/bin/python -m engine.produce --project projects/icon-of-the-seas/bab-01 --preview-sheet
+
+# 2) Render video preview 720p atau master 1080p:
+.venv/bin/python -m engine.produce --project projects/icon-of-the-seas/bab-01 --res 720p
+.venv/bin/python -m engine.produce --project projects/icon-of-the-seas/bab-01 --res 1080p
+```
+
+Contoh resep video kontainer Versi 2.1 tetap tersimpan di `examples/kontainer-v21/` *(catatan lisensi model Piper `id_ID-news_tts-medium`: dataset `s-sakti/data_indsp_news_tts` berlisensi **CC BY-NC-SA 4.0** / nonkomersial)*.
 
 ## Creative Brain — jalur produksi video awal
 

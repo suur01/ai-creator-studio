@@ -1,0 +1,223 @@
+"""Reusable audio synthesis, music, ambience, ducking, and scene timing pipeline."""
+from pathlib import Path
+import argparse
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import wave
+import numpy as np
+
+
+def _find_tts_site():
+    candidates = [
+        os.environ.get('STUDIO_TTS_SITE'),
+        str(Path(__file__).resolve().parent.parent / 'data' / 'creative-renders' / 'kontainer-1QQWjA' / 'tts'),
+    ]
+    for c in candidates:
+        if c and Path(c).is_dir() and c not in sys.path:
+            sys.path.insert(0, c)
+
+
+def _default_model():
+    env_m = os.environ.get('PIPER_MODEL')
+    if env_m and Path(env_m).is_file():
+        return env_m
+    local_m = Path(__file__).resolve().parent.parent / 'data' / 'creative-renders' / 'kontainer-1QQWjA' / 'id_ID-news_tts-medium.onnx'
+    if local_m.is_file():
+        return str(local_m)
+    raise FileNotFoundError('Model Piper .onnx tidak ditemukan. Set env PIPER_MODEL atau letakkan model di folder proyek.')
+
+
+def save_wav(path: Path, x: np.ndarray, sr: int = 48000):
+    with wave.open(str(path), 'wb') as f:
+        f.setparams((1, 2, sr, 0, 'NONE', 'not compressed'))
+        f.writeframes(np.rint(np.clip(x, -0.99, 0.99) * 32767).astype('<i2').tobytes())
+
+
+def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
+    _find_tts_site()
+    from piper_tts import PiperVoice, SynthesisConfig
+
+    spec = json.loads(script_path.read_text(encoding='utf-8'))
+    sr = int(spec.get('sample_rate', 48000))
+    fps = int(spec.get('fps', 24))
+    model_path = spec.get('tts_model') or _default_model()
+    ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    voice_engine = PiperVoice.load(model_path)
+
+    cursor = int(float(spec.get('lead_in_sec', 0.8)) * sr)
+    segments = []
+    shot_records = []
+
+    for idx, sh in enumerate(spec['shots'], start=1):
+        sid = int(sh.get('id', idx))
+        tts_text = sh.get('tts_text') or sh['text']
+        ls = float(sh.get('length_scale', 1.0))
+        gap = float(sh.get('gap_after_sec', 1.0))
+        min_dur = float(sh.get('min_dur_sec', 5.0))
+        mood = sh.get('mood', 'none')
+
+        raw_wav = out_dir / f'raw_{sid:02d}.wav'
+        with wave.open(str(raw_wav), 'wb') as f:
+            voice_engine.synthesize_wav(
+                tts_text,
+                f,
+                syn_config=SynthesisConfig(length_scale=ls, noise_scale=0.42, noise_w_scale=0.65),
+            )
+        with wave.open(str(raw_wav)) as f:
+            x = np.frombuffer(f.readframes(f.getnframes()), '<i2').astype(float) / 32768.0
+        nz = np.flatnonzero(abs(x) > 0.006)
+        if len(nz):
+            x = x[max(0, nz[0] - 441):min(len(x), nz[-1] + 442)]
+
+        y = np.frombuffer(
+            subprocess.check_output(
+                [ffmpeg, '-v', 'error', '-f', 'f32le', '-ar', '22050', '-ac', '1', '-i', 'pipe:0',
+                 '-af', f'highpass=f=70,aresample={sr}', '-f', 'f32le', 'pipe:1'],
+                input=x.astype('<f4').tobytes(),
+            ),
+            '<f4',
+        ).astype(float)
+        y *= 0.145 / max(1e-6, float(np.sqrt(np.mean(y * y))))
+        y = 0.80 * np.tanh(y / 0.80)
+        if len(y) > 480:
+            y[:240] *= np.linspace(0, 1, 240)
+            y[-480:] *= np.linspace(1, 0, 480)
+
+        shot_start = cursor - int(0.35 * sr) if idx > 1 else 0
+        v_start = cursor
+        v_end = cursor + len(y)
+        segments.append((v_start, v_end, y))
+
+        shot_dur = max(min_dur, (v_end - shot_start) / sr + gap)
+        shot_end_frame = round((shot_start / sr + shot_dur) * fps)
+        shot_start_frame = 0 if idx == 1 else shot_records[-1]['end_frame_exclusive']
+
+        shot_records.append(dict(
+            id=sid,
+            title=sh.get('title', f'Shot {sid:02d}'),
+            mood=mood,
+            start_frame=shot_start_frame,
+            end_frame_exclusive=shot_end_frame,
+            voice_start=round(v_start / sr, 3),
+            voice_end=round(v_end / sr, 3),
+            text=sh['text'],
+        ))
+        cursor = int((shot_end_frame / fps) * sr + 0.35 * sr)
+
+    total_frames = shot_records[-1]['end_frame_exclusive']
+    total_sec = total_frames / fps
+    n_samples = int(round(total_sec * sr))
+
+    voice = np.zeros(n_samples)
+    for s_i, e_i, y in segments:
+        if e_i <= n_samples:
+            voice[s_i:e_i] = y
+
+    t = np.arange(n_samples) / sr
+    music = _build_music(t, n_samples, total_sec, sr, spec.get('music_style', 'documentary'))
+    ambience = _build_ambience(t, n_samples, sr, fps, shot_records)
+
+    env_speech = np.convolve(np.abs(voice), np.ones(int(0.30 * sr)) / int(0.30 * sr), mode='same')
+    duck = 1.0 - 0.62 * np.clip(env_speech / 0.075, 0.0, 1.0)
+    mix = voice + (music + ambience) * duck
+    assert abs(mix).max() < 0.99
+
+    save_wav(out_dir / 'narator.wav', voice, sr)
+    save_wav(out_dir / 'musik.wav', music, sr)
+    save_wav(out_dir / 'ambience.wav', ambience, sr)
+    save_wav(out_dir / 'mix.wav', mix, sr)
+
+    scene_meta = dict(
+        project=spec.get('project', script_path.parent.name),
+        chapter=spec.get('chapter', 'episode-01'),
+        fps=fps,
+        frames=total_frames,
+        duration_seconds=round(total_sec, 3),
+        shots=shot_records,
+    )
+    (out_dir.parent / 'scene.json').write_text(json.dumps(scene_meta, ensure_ascii=False, indent=2), encoding='utf-8')
+    _write_storyboard(out_dir.parent / 'storyboard.md', scene_meta)
+    return scene_meta
+
+
+def _build_music(t: np.ndarray, n_samples: int, total_sec: float, sr: int, style: str) -> np.ndarray:
+    music = np.zeros(n_samples)
+    if style == 'none':
+        return music
+    chords = [
+        (48, 55, 60, 64), (45, 52, 60, 64), (41, 48, 57, 60), (43, 50, 59, 62),
+        (48, 55, 64, 67), (45, 57, 60, 64), (41, 53, 57, 60), (43, 55, 59, 62),
+    ]
+    bar_len = 4.0
+    for bar in range(math.ceil(total_sec / bar_len)):
+        ch = chords[bar % len(chords)]
+        s0, s1 = int(bar * bar_len * sr), min(n_samples, int((bar + 1) * bar_len * sr))
+        if s0 >= n_samples:
+            break
+        u = t[:s1 - s0]
+        pad_env = np.sin(np.pi * u / bar_len) ** 0.45
+        music[s0:s1] += sum(np.sin(2 * np.pi * 440 * 2 ** ((n - 69) / 12) * u) for n in ch) * 0.0042 * pad_env
+        for step_idx, n in enumerate([ch[0], ch[1], ch[2], ch[3], ch[2], ch[1], ch[3], ch[2]]):
+            ns = s0 + int(step_idx * 0.5 * sr)
+            if ns >= n_samples:
+                break
+            nu = t[:min(int(1.8 * sr), n_samples - ns)]
+            ph = 2 * np.pi * 440 * 2 ** ((n + 12 - 69) / 12) * nu
+            env = (1 - np.exp(-nu * 45)) * np.exp(-nu * 2.1)
+            music[ns:ns + len(nu)] += (np.sin(ph) + 0.18 * np.sin(2 * ph)) * env * 0.011
+    return music * np.minimum(1.0, np.minimum(t / 1.2, (total_sec - t) / 2.0))
+
+
+def _build_ambience(t: np.ndarray, n_samples: int, sr: int, fps: int, shots: list) -> np.ndarray:
+    rng = np.random.default_rng(108)
+    freq = np.fft.rfftfreq(n_samples, 1 / sr)
+    raw = np.fft.rfft(rng.normal(size=n_samples))
+    ocean = np.fft.irfft(raw * np.exp(-((freq - 210) / 260) ** 2), n_samples)
+    ocean *= 0.010 / max(1e-6, float(ocean.std())) * (0.65 + 0.35 * np.sin(2 * np.pi * 0.13 * t))
+    yard = np.fft.irfft(raw * np.exp(-((freq - 140) / 110) ** 2), n_samples)
+    yard *= 0.007 / max(1e-6, float(yard.std()))
+    rain = np.fft.irfft(raw * np.minimum(1.0, freq / 350) / (1 + (freq / 3800) ** 2), n_samples)
+    rain *= 0.016 / max(1e-6, float(rain.std()))
+
+    amb = np.zeros(n_samples)
+    for rec in shots:
+        a = int(rec['start_frame'] * sr / fps)
+        b = min(n_samples, int(rec['end_frame_exclusive'] * sr / fps))
+        mood = rec.get('mood', 'none')
+        if mood in ('ocean', 'water', 'sunset'):
+            amb[a:b] = ocean[a:b]
+        elif mood == 'yard':
+            amb[a:b] = yard[a:b]
+        elif mood == 'rain':
+            amb[a:b] = rain[a:b]
+        elif mood == 'crowd':
+            amb[a:b] = ocean[a:b] * 0.45
+    return amb
+
+
+def _write_storyboard(path: Path, meta: dict):
+    def tc(sec):
+        return f'{int(sec)//60:02d}:{int(sec)%60:02d}.{round(sec*1000)%1000:03d}'
+    lines = [
+        f"# {meta['project']} — {meta['chapter']}",
+        f"Durasi {meta['duration_seconds']:.2f}s ({meta['frames']} frame @ {meta['fps']} FPS).",
+    ]
+    for s in meta['shots']:
+        lines.append(f"## {s['id']:02d}. {tc(s['start_frame']/meta['fps'])} – {tc(s['end_frame_exclusive']/meta['fps'])} | {s['title']}")
+        lines.append(f"- Frame {s['start_frame']}–{s['end_frame_exclusive']-1} ({s['mood']}): {s['text']}")
+    path.write_text('\n\n'.join(lines) + '\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--script', required=True)
+    p.add_argument('--out', required=True)
+    a = p.parse_args()
+    m = synthesize_audio(Path(a.script), Path(a.out))
+    print(f"AUDIO_OK: frames={m['frames']} duration={m['duration_seconds']}s")

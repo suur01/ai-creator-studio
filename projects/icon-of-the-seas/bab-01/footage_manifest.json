@@ -1,0 +1,47 @@
+{
+  "project": "icon-of-the-seas",
+  "chapter": "bab-01-mengenal-raksasa-laut",
+  "editorial_policy": "Semua shot yang belum memiliki footage asli berizin tertulis menggunakan rekonstruksi 3D Blender + infografis berlabel 'Visualisasi ilustratif'. Tidak ada media sosial/YouTube atau gambar AI yang diklaim sebagai foto/footage asli.",
+  "reference_sources": [
+    {
+      "id": "rc_press_center",
+      "owner": "Royal Caribbean Group / Royal Caribbean International",
+      "url": "https://www.royalcaribbeanpresscenter.com/",
+      "license_status": "Editorial Use Only — Corporate Digital Terms of Use; melarang penggunaan komersial atau redistribusi/mirroring tanpa izin tertulis.",
+      "downloaded": false
+    },
+    {
+      "id": "meyer_turku_media",
+      "owner": "Meyer Turku Oy",
+      "url": "https://www.meyerturku.fi/en/news-publications/media-library/index.html",
+      "license_status": "Editorial Use Only — Memerlukan persetujuan tim komunikasi Meyer Turku dan kredit wajib 'Copyright: MEYER TURKU'.",
+      "downloaded": false
+    }
+  ],
+  "shots": [
+    {"id": 1, "title": "Establishing aerial", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Menggunakan rekonstruksi 3D kapal di laut terbuka + label Visualisasi ilustratif"},
+    {"id": 2, "title": "Haluan membelah ombak", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Low-angle 3D haluan membelah ombak"},
+    {"id": 3, "title": "Reveal nama kapal", "planned_type": "REAL + INFOGRAPHIC", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Side tracking 3D + judul dokumenter tanpa logo resmi"},
+    {"id": 4, "title": "Profil dan panjang kapal", "planned_type": "REAL + INFOGRAPHIC", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Profil samping 3D + grafis ±364 meter"},
+    {"id": 5, "title": "Dimensi 3D", "planned_type": "3D-ILLUSTRATION", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "TIDAK_PERLU_FOOTAGE", "note": "Rekonstruksi 3D panjang ±364 m & lebar ±66 m"},
+    {"id": 6, "title": "Hitungan dek", "planned_type": "3D-ILLUSTRATION + INFOGRAPHIC", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "TIDAK_PERLU_FOOTAGE", "note": "Diagram 3D 20 dek total / 18 dek penumpang"},
+    {"id": 7, "title": "Galangan Meyer Turku", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Ilustrasi 3D galangan dry dock & crane; bukan dokumentasi historis"},
+    {"id": 8, "title": "Rekonstruksi lambung", "planned_type": "3D-ILLUSTRATION", "actual_type": "3D-ILLUSTRATION", "footage_status": "TIDAK_PERLU_FOOTAGE", "note": "Visualisasi blok lambung disusun di galangan"},
+    {"id": 9, "title": "Sistem dan fit-out", "planned_type": "REAL / 3D-ILLUSTRATION", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi modul & cutaway ilustratif"},
+    {"id": 10, "title": "Serah terima", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Rekonstruksi kapal di galangan + grafis tanggal 26 November 2023"},
+    {"id": 11, "title": "Kapal meninggalkan galangan", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Kapal 3D bergerak meninggalkan pelabuhan/galangan"},
+    {"id": 12, "title": "Pelayaran perdana", "planned_type": "REAL + INFOGRAPHIC", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Kapal berlayar 3D + grafis tanggal 27 Januari 2024"},
+    {"id": 13, "title": "Kehidupan penumpang", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi dek luar + grafis 5.610 penumpang (okupansi ganda)"},
+    {"id": 14, "title": "Kru bekerja", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi area operasional + grafis ±2.350 kru"},
+    {"id": 15, "title": "Kota terapung", "planned_type": "3D-ILLUSTRATION + INFOGRAPHIC", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "TIDAK_PERLU_FOOTAGE", "note": "Potongan struktur kapal 3D + siluet skala manusia"},
+    {"id": 16, "title": "Delapan kawasan", "planned_type": "INFOGRAPHIC + REAL", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Infografis 8 Neighborhoods pada model kapal"},
+    {"id": 17, "title": "Central Park", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi 3D taman terbuka dengan pepohonan"},
+    {"id": 18, "title": "Area keluarga dan air", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi 3D kolam renang & seluncuran air"},
+    {"id": 19, "title": "AquaDome dan hiburan", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi 3D kubah kaca AquaDome"},
+    {"id": 20, "title": "Pekerjaan di balik layar", "planned_type": "REAL / 3D-ILLUSTRATION", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Visualisasi ilustratif logistik & area servis"},
+    {"id": 21, "title": "Operasional kapal", "planned_type": "REAL + 3D-ILLUSTRATION", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Montase 3D area publik & operasional"},
+    {"id": 22, "title": "Kapal saat golden hour", "planned_type": "REAL", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Kapal 3D berlayar saat cahaya senja"},
+    {"id": 23, "title": "Ringkasan visual", "planned_type": "REAL + 3D-ILLUSTRATION", "actual_type": "3D-ILLUSTRATION", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Montage rangkuman struktur & kawasan kapal 3D"},
+    {"id": 24, "title": "Jembatan ke BAB 2", "planned_type": "REAL + INFOGRAPHIC", "actual_type": "3D-ILLUSTRATION + INFOGRAPHIC", "footage_status": "BELUM_TERSEDIA_IZIN_TERTULIS", "note": "Slow push-in + judul BAB 2 — Delapan Dunia dalam Satu Kapal"}
+  ]
+}

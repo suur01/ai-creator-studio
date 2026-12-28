@@ -1,0 +1,177 @@
+{
+  "project": "icon-of-the-seas",
+  "chapter": "bab-01",
+  "fps": 24,
+  "sample_rate": 48000,
+  "lead_in_sec": 0.8,
+  "music_style": "documentary",
+  "badge": "Visualisasi ilustratif",
+  "shots": [
+    {
+      "id": 1,
+      "title": "Establishing aerial",
+      "text": "Di tengah luasnya samudra, sebuah kapal raksasa bergerak membawa ribuan orang melintasi lautan.",
+      "length_scale": 1.04, "gap_after_sec": 1.4, "min_dur_sec": 8.5, "mood": "ocean"
+    },
+    {
+      "id": 2,
+      "title": "Haluan membelah ombak",
+      "text": "Dari kejauhan, ia tampak seperti sebuah bangunan yang perlahan membelah ombak.",
+      "length_scale": 1.02, "gap_after_sec": 1.2, "min_dur_sec": 7.5, "mood": "ocean"
+    },
+    {
+      "id": 3,
+      "title": "Reveal nama kapal",
+      "text": "Namun, ketika kita mendekat, terlihat bahwa kapal ini bukan sekadar tempat untuk berlayar. Inilah Icon of the Seas — kapal pesiar milik Royal Caribbean International.",
+      "tts_text": "Namun, ketika kita mendekat, terlihat bahwa kapal ini bukan sekadar tempat untuk berlayar. Inilah Aikon of de Sis, kapal pesiar milik Royal Karibien Internasional.",
+      "length_scale": 1.02, "gap_after_sec": 1.4, "min_dur_sec": 11.5, "mood": "ocean",
+      "lower_third": ["ICON OF THE SEAS", "Royal Caribbean International"]
+    },
+    {
+      "id": 4,
+      "title": "Profil dan panjang kapal",
+      "text": "Panjangnya sekitar tiga ratus enam puluh empat meter,",
+      "length_scale": 1.03, "gap_after_sec": 1.0, "min_dur_sec": 5.5, "mood": "ocean",
+      "lower_third": ["PANJANG: ±364 METER", "1.196 kaki · Fact Sheet Royal Caribbean (5 Sep 2024)"]
+    },
+    {
+      "id": 5,
+      "title": "Dimensi 3D",
+      "text": "dengan lebar sekitar enam puluh enam meter.",
+      "length_scale": 1.03, "gap_after_sec": 1.2, "min_dur_sec": 5.5, "mood": "tech",
+      "lower_third": ["LEBAR: ±66 METER", "219 kaki · Skala Visualisasi Ilustratif"]
+    },
+    {
+      "id": 6,
+      "title": "Hitungan dek",
+      "text": "Kapal ini memiliki dua puluh dek secara keseluruhan. Delapan belas di antaranya merupakan dek untuk penumpang. Angka-angka tersebut memberi gambaran tentang skala kapal ini. Tetapi ukuran fisik hanyalah awal dari cerita.",
+      "length_scale": 1.00, "gap_after_sec": 1.3, "min_dur_sec": 14.0, "mood": "tech",
+      "lower_third": ["20 DEK TOTAL · 18 DEK PENUMPANG", "Struktur bertingkat (Visualisasi ilustratif)"]
+    },
+    {
+      "id": 7,
+      "title": "Galangan Meyer Turku",
+      "text": "Icon of the Seas dibangun di galangan Meyer Turku, di Turku, Finlandia.",
+      "tts_text": "Aikon of de Sis dibangun di galangan Meyer Turku, di Turku, Finlandia.",
+      "length_scale": 1.02, "gap_after_sec": 1.2, "min_dur_sec": 7.0, "mood": "yard",
+      "lower_third": ["MEYER TURKU", "Galangan Kapal di Turku, Finlandia"]
+    },
+    {
+      "id": 8,
+      "title": "Rekonstruksi lambung",
+      "text": "Pembangunan kapal sebesar ini membutuhkan perencanaan dan koordinasi dari banyak bidang keahlian.",
+      "length_scale": 1.00, "gap_after_sec": 1.1, "min_dur_sec": 8.0, "mood": "yard"
+    },
+    {
+      "id": 9,
+      "title": "Sistem dan fit-out",
+      "text": "Struktur kapal, sistem teknis, fasilitas penumpang, dan berbagai perlengkapan harus dirancang agar dapat bekerja sebagai satu kesatuan.",
+      "length_scale": 1.00, "gap_after_sec": 1.2, "min_dur_sec": 10.0, "mood": "yard"
+    },
+    {
+      "id": 10,
+      "title": "Serah terima",
+      "text": "Pada dua puluh enam November dua ribu dua puluh tiga, Meyer Turku menyerahkan kapal ini kepada Royal Caribbean International.",
+      "tts_text": "Pada dua puluh enam November dua ribu dua puluh tiga, Meyer Turku menyerahkan kapal ini kepada Royal Karibien Internasional.",
+      "length_scale": 1.02, "gap_after_sec": 1.3, "min_dur_sec": 9.5, "mood": "yard",
+      "lower_third": ["SERAH TERIMA: 26 NOVEMBER 2023", "Meyer Turku → Royal Caribbean International"]
+    },
+    {
+      "id": 11,
+      "title": "Kapal meninggalkan galangan",
+      "text": "Setelah proses penyelesaian dan persiapan,",
+      "length_scale": 1.02, "gap_after_sec": 0.8, "min_dur_sec": 5.0, "mood": "ocean"
+    },
+    {
+      "id": 12,
+      "title": "Pelayaran perdana",
+      "text": "Icon of the Seas memulai pelayaran perdananya pada dua puluh tujuh Januari dua ribu dua puluh empat. Sejak saat itu, kapal ini menjadi salah satu ikon baru dalam industri kapal pesiar. Namun, yang membuatnya menarik bukan hanya ukurannya, melainkan kehidupan yang berlangsung di dalamnya.",
+      "tts_text": "Aikon of de Sis memulai pelayaran perdananya pada dua puluh tujuh Januari dua ribu dua puluh empat. Sejak saat itu, kapal ini menjadi salah satu ikon baru dalam industri kapal pesiar. Namun, yang membuatnya menarik bukan hanya ukurannya, melainkan kehidupan yang berlangsung di dalamnya.",
+      "length_scale": 1.00, "gap_after_sec": 1.4, "min_dur_sec": 17.5, "mood": "ocean",
+      "lower_third": ["PELAYARAN PERDANA: 27 JANUARI 2024", "Fact Sheet Royal Caribbean International"]
+    },
+    {
+      "id": 13,
+      "title": "Kehidupan penumpang",
+      "text": "Dalam konfigurasi okupansi ganda, kapal ini dirancang untuk menampung sekitar lima ribu enam ratus sepuluh penumpang.",
+      "length_scale": 1.02, "gap_after_sec": 1.2, "min_dur_sec": 9.5, "mood": "crowd",
+      "lower_third": ["±5.610 PENUMPANG", "Kapasitas Okupansi Ganda · 2.805 Kabin"]
+    },
+    {
+      "id": 14,
+      "title": "Kru bekerja",
+      "text": "Ada pula sekitar dua ribu tiga ratus lima puluh kru yang bekerja untuk mendukung operasional dan pelayanan di kapal.",
+      "length_scale": 1.02, "gap_after_sec": 1.2, "min_dur_sec": 9.5, "mood": "crowd",
+      "lower_third": ["±2.350 KRU", "Operasional & Pelayanan Kapal"]
+    },
+    {
+      "id": 15,
+      "title": "Kota terapung",
+      "text": "Di dalam satu kapal, ribuan orang memiliki kebutuhan yang berbeda: tempat beristirahat, makanan, hiburan, layanan, hingga sistem keselamatan. Itulah sebabnya Icon of the Seas sering terasa seperti sebuah kota yang bergerak di atas laut.",
+      "tts_text": "Di dalam satu kapal, ribuan orang memiliki kebutuhan yang berbeda: tempat beristirahat, makanan, hiburan, layanan, hingga sistem keselamatan. Itulah sebabnya Aikon of de Sis sering terasa seperti sebuah kota yang bergerak di atas laut.",
+      "length_scale": 1.00, "gap_after_sec": 1.4, "min_dur_sec": 15.0, "mood": "tech"
+    },
+    {
+      "id": 16,
+      "title": "Delapan kawasan",
+      "text": "Kapal ini memiliki delapan kawasan utama, yang dikenal sebagai neighborhoods.",
+      "tts_text": "Kapal ini memiliki delapan kawasan utama, yang dikenal sebagai neiberhuds.",
+      "length_scale": 1.03, "gap_after_sec": 1.1, "min_dur_sec": 7.0, "mood": "tech",
+      "lower_third": ["8 KAWASAN UTAMA (NEIGHBORHOODS)", "Central Park · Surfside · Chill Island · Thrill Island · AquaDome"]
+    },
+    {
+      "id": 17,
+      "title": "Central Park",
+      "text": "Masing-masing menawarkan suasana dan pengalaman yang berbeda. Ada kawasan dengan taman dan tanaman hidup,",
+      "length_scale": 1.00, "gap_after_sec": 0.9, "min_dur_sec": 8.0, "mood": "crowd",
+      "lower_third": ["CENTRAL PARK", "Kawasan Taman Terbuka (Visualisasi ilustratif)"]
+    },
+    {
+      "id": 18,
+      "title": "Area keluarga dan air",
+      "text": "area keluarga, kolam renang, wahana air,",
+      "length_scale": 1.02, "gap_after_sec": 0.9, "min_dur_sec": 5.5, "mood": "water",
+      "lower_third": ["SURFSIDE · CHILL & THRILL ISLAND", "Area Keluarga, Kolam & Wahana Air (Visualisasi ilustratif)"]
+    },
+    {
+      "id": 19,
+      "title": "AquaDome dan hiburan",
+      "text": "restoran, serta ruang hiburan.",
+      "length_scale": 1.04, "gap_after_sec": 1.2, "min_dur_sec": 5.0, "mood": "crowd",
+      "lower_third": ["AQUADOME & HIBURAN", "Ruang Pertunjukan & Kuliner (Visualisasi ilustratif)"]
+    },
+    {
+      "id": 20,
+      "title": "Pekerjaan di balik layar",
+      "text": "Di balik pengalaman yang dinikmati penumpang, terdapat pekerjaan operasional yang tidak selalu terlihat.",
+      "length_scale": 1.02, "gap_after_sec": 1.1, "min_dur_sec": 8.5, "mood": "yard"
+    },
+    {
+      "id": 21,
+      "title": "Operasional kapal",
+      "text": "Makanan harus disiapkan, area publik harus dirawat, persediaan harus dikelola, dan berbagai sistem kapal harus terus dipantau.",
+      "length_scale": 1.00, "gap_after_sec": 1.4, "min_dur_sec": 10.5, "mood": "yard"
+    },
+    {
+      "id": 22,
+      "title": "Kapal saat golden hour",
+      "text": "Jadi, Icon of the Seas bukan hanya tentang ukuran yang mengesankan.",
+      "tts_text": "Jadi, Aikon of de Sis bukan hanya tentang ukuran yang mengesankan.",
+      "length_scale": 1.04, "gap_after_sec": 1.2, "min_dur_sec": 7.0, "mood": "sunset"
+    },
+    {
+      "id": 23,
+      "title": "Ringkasan visual",
+      "text": "Kapal ini merupakan perpaduan antara desain, rekayasa, teknologi, dan kerja ribuan orang.",
+      "length_scale": 1.03, "gap_after_sec": 1.3, "min_dur_sec": 8.5, "mood": "sunset"
+    },
+    {
+      "id": 24,
+      "title": "Jembatan ke BAB 2",
+      "text": "Pada bab berikutnya, kita akan menjelajahi kawasan-kawasan di dalam kapal ini, melihat bagaimana ruang-ruang tersebut dirancang, dan bagaimana semuanya membentuk pengalaman sebuah perjalanan di tengah samudra. Inilah Icon of the Seas — sebuah kota yang berlayar di tengah laut.",
+      "tts_text": "Pada bab berikutnya, kita akan menjelajahi kawasan-kawasan di dalam kapal ini, melihat bagaimana ruang-ruang tersebut dirancang, dan bagaimana semuanya membentuk pengalaman sebuah perjalanan di tengah samudra. Inilah Aikon of de Sis, sebuah kota yang berlayar di tengah laut.",
+      "length_scale": 1.04, "gap_after_sec": 2.0, "min_dur_sec": 17.5, "mood": "sunset",
+      "lower_third": ["BAB 2 — Delapan Dunia dalam Satu Kapal", "Dokumenter Icon of the Seas"]
+    }
+  ]
+}
