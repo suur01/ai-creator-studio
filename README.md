@@ -29,7 +29,7 @@ REM Atau sertakan piper-tts untuk skrip video mandiri (examples\kontainer-v21):
 install.bat --with-tts
 ```
 
-Installer akan membuat `.venv`, memasang dependensi dari `requirements-creative.txt`, menjalankan `pip check`, serta memeriksa lokasi `blender`, `ffmpeg`, dan `ffprobe`. Gunakan `--check-only` untuk memeriksa environment tanpa mengubah `.venv`.
+Installer akan membuat `.venv`, memasang dependensi dari `requirements-creative.txt` beserta **[ArboTTS](https://github.com/ARBO-TEAM/arboTTS)** (TTS bilingual Indonesia–Inggris; kode MIT, model `nina-v3`/`omar-v3` Apache-2.0), menjalankan `pip check`, serta memeriksa lokasi `blender`, `ffmpeg`, dan `ffprobe`. Gunakan `--skip-arbotts` bila ingin melewati instalasi ArboTTS, atau `--check-only` untuk memeriksa environment tanpa mengubah `.venv`.
 
 ### 2. Menjalankan Aplikasi Web & Worker
 
@@ -59,15 +59,22 @@ Untuk membuat proyek atau bab baru tanpa mengulang kode audio, overlay, maupun e
 - `engine/blender_utils.py`: Helper Blender bersama (`SceneBuilder`, `setup_scene`, `smooth`).
 - `engine/produce.py`: Satu perintah untuk menjalankan seluruh pipeline.
 
-Contoh menjalankan proyek **Icon of the Seas — Bab 1** (`projects/icon-of-the-seas/bab-01/`):
+Contoh menjalankan proyek **Icon of the Seas — Bab 1** yang disimpan terpisah di `../proyek-ai-creator-studio/icon-of-the-seas/bab-01/` (otomatis dibuat oleh installer sejajar di luar folder `ai-creator-studio/`):
 ```bash
 # 1) Uji cepat audio + lembar kontak storyboard (24 shot):
-.venv/bin/python -m engine.produce --project projects/icon-of-the-seas/bab-01 --preview-sheet
+.venv/bin/python -m engine.produce --project icon-of-the-seas/bab-01 --preview-sheet
 
 # 2) Render video preview 720p atau master 1080p:
-.venv/bin/python -m engine.produce --project projects/icon-of-the-seas/bab-01 --res 720p
-.venv/bin/python -m engine.produce --project projects/icon-of-the-seas/bab-01 --res 1080p
+.venv/bin/python -m engine.produce --project icon-of-the-seas/bab-01 --res 720p
+.venv/bin/python -m engine.produce --project icon-of-the-seas/bab-01 --res 1080p
 ```
+
+Untuk narasi Bahasa Indonesia yang lebih natural dan aman untuk penggunaan komersial, atur di `script.json` proyek:
+```json
+"tts_provider": "arbotts",
+"tts_voice": "nina-v3"
+```
+(`nina-v3` untuk suara wanita, `omar-v3` untuk suara pria — sumber: `https://github.com/ARBO-TEAM/arboTTS`).
 
 Contoh resep video kontainer Versi 2.1 tetap tersimpan di `examples/kontainer-v21/` *(catatan lisensi model Piper `id_ID-news_tts-medium`: dataset `s-sakti/data_indsp_news_tts` berlisensi **CC BY-NC-SA 4.0** / nonkomersial)*.
 

@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import types
 import wave
 import numpy as np
 
@@ -37,32 +38,57 @@ def save_wav(path: Path, x: np.ndarray, sr: int = 48000):
         f.writeframes(np.rint(np.clip(x, -0.99, 0.99) * 32767).astype('<i2').tobytes())
 
 
-def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
+_ARBOTTS_VOICE_ALIASES = {
+    'nina': 'nina-v3',
+    'omar': 'omar-v3',
+}
+
+
+def _import_arbotts():
+    """Import ArboTTS without requiring optional torch/clone dependencies."""
+    if 'arbotts.clone' not in sys.modules:
+        try:
+            import torch  # noqa: F401
+        except ImportError:
+            stub = types.ModuleType('arbotts.clone')
+            stub.AutoClone = None
+            stub.StudioClone = None
+            stub.rewrite_indonesian_phonetics = None
+            sys.modules['arbotts.clone'] = stub
+    from arbotts import ArboTTS
+    return ArboTTS
+
+
+def _create_tts_synthesizer(spec: dict):
+    """Build a per-shot TTS callback (text, raw_wav, shot_dict) -> (samples, in_sr)."""
+    provider = str(spec.get('tts_provider') or os.environ.get('STUDIO_TTS_PROVIDER') or 'piper').strip().lower()
+    if provider == 'arbotts':
+        import soundfile as sf
+        ArboTTS = _import_arbotts()
+        raw_voice = str(spec.get('tts_voice') or spec.get('tts_tier') or 'nina-v3').strip().lower()
+        tier = _ARBOTTS_VOICE_ALIASES.get(raw_voice, raw_voice)
+        engine = ArboTTS(tier=tier)
+        default_lang = str(spec.get('lang', 'id'))
+
+        def _synth_arbotts(tts_text: str, raw_wav: Path, sh: dict):
+            ls = float(sh.get('length_scale', 1.0))
+            speed = float(sh.get('tts_speed', 1.0 / ls if ls > 0 else 1.0))
+            lang = str(sh.get('lang', default_lang))
+            engine.speak(tts_text, raw_wav, lang=lang, speed=speed)
+            audio, in_sr = sf.read(str(raw_wav), dtype='float32')
+            if audio.ndim > 1:
+                audio = audio.mean(axis=1)
+            return audio.astype(float), int(in_sr)
+
+        return _synth_arbotts
+
     _find_tts_site()
     from piper_tts import PiperVoice, SynthesisConfig
-
-    spec = json.loads(script_path.read_text(encoding='utf-8'))
-    sr = int(spec.get('sample_rate', 48000))
-    fps = int(spec.get('fps', 24))
     model_path = spec.get('tts_model') or _default_model()
-    ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
-
-    out_dir.mkdir(parents=True, exist_ok=True)
     voice_engine = PiperVoice.load(model_path)
 
-    cursor = int(float(spec.get('lead_in_sec', 0.8)) * sr)
-    segments = []
-    shot_records = []
-
-    for idx, sh in enumerate(spec['shots'], start=1):
-        sid = int(sh.get('id', idx))
-        tts_text = sh.get('tts_text') or sh['text']
+    def _synth_piper(tts_text: str, raw_wav: Path, sh: dict):
         ls = float(sh.get('length_scale', 1.0))
-        gap = float(sh.get('gap_after_sec', 1.0))
-        min_dur = float(sh.get('min_dur_sec', 5.0))
-        mood = sh.get('mood', 'none')
-
-        raw_wav = out_dir / f'raw_{sid:02d}.wav'
         with wave.open(str(raw_wav), 'wb') as f:
             voice_engine.synthesize_wav(
                 tts_text,
@@ -71,13 +97,41 @@ def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
             )
         with wave.open(str(raw_wav)) as f:
             x = np.frombuffer(f.readframes(f.getnframes()), '<i2').astype(float) / 32768.0
+            in_sr = f.getframerate()
+        return x, int(in_sr)
+
+    return _synth_piper
+
+
+def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
+    spec = json.loads(script_path.read_text(encoding='utf-8'))
+    sr = int(spec.get('sample_rate', 48000))
+    fps = int(spec.get('fps', 24))
+    ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    synth_shot = _create_tts_synthesizer(spec)
+
+    cursor = int(float(spec.get('lead_in_sec', 0.8)) * sr)
+    segments = []
+    shot_records = []
+
+    for idx, sh in enumerate(spec['shots'], start=1):
+        sid = int(sh.get('id', idx))
+        tts_text = sh.get('tts_text') or sh['text']
+        gap = float(sh.get('gap_after_sec', 1.0))
+        min_dur = float(sh.get('min_dur_sec', 5.0))
+        mood = sh.get('mood', 'none')
+
+        raw_wav = out_dir / f'raw_{sid:02d}.wav'
+        x, in_sr = synth_shot(tts_text, raw_wav, sh)
         nz = np.flatnonzero(abs(x) > 0.006)
         if len(nz):
             x = x[max(0, nz[0] - 441):min(len(x), nz[-1] + 442)]
 
         y = np.frombuffer(
             subprocess.check_output(
-                [ffmpeg, '-v', 'error', '-f', 'f32le', '-ar', '22050', '-ac', '1', '-i', 'pipe:0',
+                [ffmpeg, '-v', 'error', '-f', 'f32le', '-ar', str(in_sr), '-ac', '1', '-i', 'pipe:0',
                  '-af', f'highpass=f=70,aresample={sr}', '-f', 'f32le', 'pipe:1'],
                 input=x.astype('<f4').tobytes(),
             ),
@@ -123,7 +177,13 @@ def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
     music = _build_music(t, n_samples, total_sec, sr, spec.get('music_style', 'documentary'))
     ambience = _build_ambience(t, n_samples, sr, fps, shot_records)
 
-    env_speech = np.convolve(np.abs(voice), np.ones(int(0.30 * sr)) / int(0.30 * sr), mode='same')
+    # Fast O(N) moving-average speech envelope for sidechain ducking
+    win = max(1, int(0.30 * sr))
+    cs = np.cumsum(np.insert(np.abs(voice), 0, 0.0))
+    half = win // 2
+    idx_hi = np.minimum(len(voice), np.arange(len(voice)) + half + 1)
+    idx_lo = np.maximum(0, np.arange(len(voice)) - half)
+    env_speech = (cs[idx_hi] - cs[idx_lo]) / (idx_hi - idx_lo)
     duck = 1.0 - 0.62 * np.clip(env_speech / 0.075, 0.0, 1.0)
     mix = voice + (music + ambience) * duck
     assert abs(mix).max() < 0.99

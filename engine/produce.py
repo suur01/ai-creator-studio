@@ -10,9 +10,11 @@ import sys
 import wave
 
 from engine.audio_pipeline import synthesize_audio
+from engine.illustration_pipeline import apply_cross_dissolves, render_illustrated_frames
 from engine.overlay_pipeline import apply_overlays
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_PROJECTS_DIR = ROOT.parent / 'proyek-ai-creator-studio'
 
 
 def find_blender() -> str:
@@ -49,42 +51,58 @@ def make_sheet(frames_dir: Path, out_jpg: Path, cols: int = 3):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', required=True, help='Path relatif/absolut ke folder proyek/bab (berisi script.json)')
-    parser.add_argument('--out', help='Folder output (default: data/creative-renders/<project>/<chapter>)')
+    parser.add_argument('--out', help='Folder output (default: <project>/render)')
     parser.add_argument('--res', choices=['720p', '1080p'], default='720p')
+    parser.add_argument('--quality', choices=['draft', 'cinematic'], default='cinematic')
     parser.add_argument('--audio-only', action='store_true')
     parser.add_argument('--preview-sheet', action='store_true', help='Render 1 frame tengah per shot + contact sheet')
     parser.add_argument('--skip-render', action='store_true', help='Lewati Blender, langsung encode dari frames/')
     args = parser.parse_args()
 
-    proj_dir = Path(args.project).resolve()
+    DEFAULT_PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+    raw_proj = Path(args.project)
+    proj_dir = raw_proj.resolve() if raw_proj.exists() else (DEFAULT_PROJECTS_DIR / raw_proj).resolve()
     script_path = proj_dir / 'script.json'
+    if not script_path.is_file():
+        raise FileNotFoundError(f'script.json tidak ditemukan di {proj_dir}')
     spec = json.loads(script_path.read_text(encoding='utf-8'))
 
     if args.out:
         out_root = Path(args.out).resolve()
     else:
-        out_root = ROOT / 'data' / 'creative-renders' / spec.get('project', proj_dir.parent.name) / spec.get('chapter', proj_dir.name)
+        out_root = proj_dir / 'render'
     audio_dir = out_root / 'audio'
     output_dir = out_root / 'output'
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    scene_meta = synthesize_audio(script_path, audio_dir)
-    print(f"AUDIO_READY: {scene_meta['duration_seconds']}s ({scene_meta['frames']} frames)")
+    scene_json = out_root / 'scene.json'
+    if args.skip_render and scene_json.is_file() and (audio_dir / 'mix.wav').is_file():
+        scene_meta = json.loads(scene_json.read_text(encoding='utf-8'))
+        print(f"AUDIO_REUSED: {scene_meta['duration_seconds']}s ({scene_meta['frames']} frames)")
+    else:
+        scene_meta = synthesize_audio(script_path, audio_dir)
+        print(f"AUDIO_READY: {scene_meta['duration_seconds']}s ({scene_meta['frames']} frames)")
     if args.audio_only:
         return 0
 
     scene_py = proj_dir / 'scene.py'
     blender = find_blender()
-    scene_json = out_root / 'scene.json'
+    env = os.environ.copy()
+    env['STUDIO_ROOT'] = str(ROOT)
+    env['PYTHONPATH'] = str(ROOT) + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
 
     if args.preview_sheet:
         prev_dir = out_root / 'preview'
         prev_dir.mkdir(parents=True, exist_ok=True)
-        mid_frames = [str((q['start_frame'] + q['end_frame_exclusive']) // 2) for q in scene_meta['shots']]
-        subprocess.check_call([
-            blender, '-t', '6', '-b', '--factory-startup', '--python-exit-code', '1',
-            '-P', str(scene_py), '--', str(prev_dir), str(scene_json), f'--{args.res}', *mid_frames
-        ])
+        shot_map = {int(sh.get('id', i + 1)): sh for i, sh in enumerate(spec['shots'])}
+        mid_all = [(q['start_frame'] + q['end_frame_exclusive']) // 2 for q in scene_meta['shots']]
+        mid_3d = [str(f) for q, f in zip(scene_meta['shots'], mid_all) if not (shot_map.get(q['id'], {}).get('asset_file') or shot_map.get(q['id'], {}).get('image'))]
+        if mid_3d:
+            subprocess.check_call([
+                blender, '-t', '6', '-b', '--factory-startup', '--python-exit-code', '1',
+                '-P', str(scene_py), '--', str(prev_dir), str(scene_json), f'--{args.res}', f'--{args.quality}', *mid_3d
+            ], env=env)
+        render_illustrated_frames(proj_dir, prev_dir, script_path, scene_json, res_mode=args.res, frame_subset=mid_all)
         apply_overlays(prev_dir, script_path, scene_json)
         make_sheet(prev_dir, out_root / 'preview_storyboard.jpg')
         print(f"PREVIEW_SHEET_READY: {out_root / 'preview_storyboard.jpg'}")
@@ -93,10 +111,20 @@ def main():
     frames_dir = out_root / 'frames'
     if not args.skip_render:
         frames_dir.mkdir(parents=True, exist_ok=True)
-        subprocess.check_call([
-            blender, '-t', '6', '-b', '--factory-startup', '--python-exit-code', '1',
-            '-P', str(scene_py), '--', str(frames_dir), str(scene_json), f'--{args.res}'
-        ])
+        shot_map = {int(sh.get('id', i + 1)): sh for i, sh in enumerate(spec['shots'])}
+        frames_3d = [
+            str(f)
+            for q in scene_meta['shots']
+            if not (shot_map.get(q['id'], {}).get('asset_file') or shot_map.get(q['id'], {}).get('image'))
+            for f in range(q['start_frame'], q['end_frame_exclusive'])
+        ]
+        if frames_3d:
+            subprocess.check_call([
+                blender, '-t', '6', '-b', '--factory-startup', '--python-exit-code', '1',
+                '-P', str(scene_py), '--', str(frames_dir), str(scene_json), f'--{args.res}', f'--{args.quality}', *frames_3d
+            ], env=env)
+        render_illustrated_frames(proj_dir, frames_dir, script_path, scene_json, res_mode=args.res)
+        apply_cross_dissolves(frames_dir, scene_json, dissolve_frames=8)
         apply_overlays(frames_dir, script_path, scene_json)
 
     nf = scene_meta['frames']

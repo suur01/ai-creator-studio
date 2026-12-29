@@ -48,10 +48,15 @@ def find_blender():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--legacy', action='store_true', help='Install only requirements.txt (without Pillow/NumPy)')
+    parser.add_argument('--legacy', action='store_true', help='Install only requirements.txt (without Pillow/NumPy/ArboTTS)')
     parser.add_argument('--with-tts', action='store_true', help='Also install piper-tts for standalone container video scripts')
+    parser.add_argument('--skip-arbotts', action='store_true', help='Skip installing ArboTTS (bilingual Indonesian/English TTS)')
     parser.add_argument('--check-only', action='store_true', help='Only verify environment and external tools without modifying .venv')
     args = parser.parse_args()
+
+    projects_dir = ROOT.parent / 'proyek-ai-creator-studio'
+    projects_dir.mkdir(parents=True, exist_ok=True)
+    print(f'Folder proyek: {projects_dir}')
 
     if sys.version_info < (3, 10):
         print(f'Error: Python 3.10+ diperlukan, ditemukan {sys.version.split()[0]}', file=sys.stderr)
@@ -65,6 +70,8 @@ def main():
         req_file = ROOT / ('requirements.txt' if args.legacy else 'requirements-creative.txt')
         run([py, '-m', 'pip', 'install', '--upgrade', 'pip'])
         run([py, '-m', 'pip', 'install', '-r', req_file])
+        if not args.legacy and not args.skip_arbotts:
+            run([py, '-m', 'pip', 'install', 'git+https://github.com/ARBO-TEAM/arboTTS.git'])
         if args.with_tts:
             run([py, '-m', 'pip', 'install', 'piper-tts'])
         run([py, '-m', 'pip', 'check'])
@@ -77,6 +84,14 @@ def main():
     ffprobe_bin = shutil.which('ffprobe')
 
     print('\n--- Ringkasan Alat Eksternal ---')
+    arbotts_ok = False
+    if py.is_file():
+        arbotts_ok = subprocess.run(
+            [str(py), '-c', 'import importlib.metadata; importlib.metadata.version("arbotts")'],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0
+    print(f'ArboTTS : {"OK" if arbotts_ok else "belum terpasang (jalankan install.py tanpa --skip-arbotts)"}')
     print(f'Blender : {blender_bin or "TIDAK DITEMUKAN (install Blender 4.5 LTS dan tambahkan ke PATH atau set BLENDER_BIN)"}')
     print(f'FFmpeg  : {ffmpeg_bin or "TIDAK DITEMUKAN (install FFmpeg dan tambahkan ke PATH)"}')
     print(f'FFprobe : {ffprobe_bin or "TIDAK DITEMUKAN (install FFmpeg/ffprobe dan tambahkan ke PATH)"}')
