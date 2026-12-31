@@ -10,7 +10,7 @@ import sys
 import wave
 
 from engine.audio_pipeline import synthesize_audio
-from engine.illustration_pipeline import apply_cross_dissolves, render_illustrated_frames
+from engine.illustration_pipeline import apply_cross_dissolves, render_illustrated_frames, render_video_clip_frames
 from engine.overlay_pipeline import apply_overlays
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +85,18 @@ def main():
     if args.audio_only:
         return 0
 
+    if spec.get('renderer') == 'coloring':
+        from engine.coloring_short import render_coloring_project
+        res = render_coloring_project(proj_dir, script_path, out_root, preview=args.preview_sheet)
+        if not args.preview_sheet:
+            ffprobe = shutil.which('ffprobe') or 'ffprobe'
+            ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
+            probe = subprocess.check_output([ffprobe, '-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', str(res)])
+            (output_dir / f'{res.stem}_probe.json').write_bytes(probe)
+            subprocess.check_call([ffmpeg, '-nostdin', '-v', 'error', '-xerror', '-i', str(res), '-map', '0:v:0', '-map', '0:a:0', '-f', 'null', '-'])
+            print(f'PRODUCE_DONE: {res}')
+        return 0
+
     scene_py = proj_dir / 'scene.py'
     blender = find_blender()
     env = os.environ.copy()
@@ -96,13 +108,17 @@ def main():
         prev_dir.mkdir(parents=True, exist_ok=True)
         shot_map = {int(sh.get('id', i + 1)): sh for i, sh in enumerate(spec['shots'])}
         mid_all = [(q['start_frame'] + q['end_frame_exclusive']) // 2 for q in scene_meta['shots']]
-        mid_3d = [str(f) for q, f in zip(scene_meta['shots'], mid_all) if not (shot_map.get(q['id'], {}).get('asset_file') or shot_map.get(q['id'], {}).get('image'))]
+        mid_3d = [
+            str(f) for q, f in zip(scene_meta['shots'], mid_all)
+            if not (shot_map.get(q['id'], {}).get('asset_file') or shot_map.get(q['id'], {}).get('image') or shot_map.get(q['id'], {}).get('video_file'))
+        ]
         if mid_3d:
             subprocess.check_call([
                 blender, '-t', '6', '-b', '--factory-startup', '--python-exit-code', '1',
                 '-P', str(scene_py), '--', str(prev_dir), str(scene_json), f'--{args.res}', f'--{args.quality}', *mid_3d
             ], env=env)
         render_illustrated_frames(proj_dir, prev_dir, script_path, scene_json, res_mode=args.res, frame_subset=mid_all)
+        render_video_clip_frames(proj_dir, prev_dir, script_path, scene_json, res_mode=args.res, frame_subset=mid_all)
         apply_overlays(prev_dir, script_path, scene_json)
         make_sheet(prev_dir, out_root / 'preview_storyboard.jpg')
         print(f"PREVIEW_SHEET_READY: {out_root / 'preview_storyboard.jpg'}")
@@ -115,7 +131,7 @@ def main():
         frames_3d = [
             str(f)
             for q in scene_meta['shots']
-            if not (shot_map.get(q['id'], {}).get('asset_file') or shot_map.get(q['id'], {}).get('image'))
+            if not (shot_map.get(q['id'], {}).get('asset_file') or shot_map.get(q['id'], {}).get('image') or shot_map.get(q['id'], {}).get('video_file'))
             for f in range(q['start_frame'], q['end_frame_exclusive'])
         ]
         if frames_3d:
@@ -124,6 +140,7 @@ def main():
                 '-P', str(scene_py), '--', str(frames_dir), str(scene_json), f'--{args.res}', f'--{args.quality}', *frames_3d
             ], env=env)
         render_illustrated_frames(proj_dir, frames_dir, script_path, scene_json, res_mode=args.res)
+        render_video_clip_frames(proj_dir, frames_dir, script_path, scene_json, res_mode=args.res)
         apply_cross_dissolves(frames_dir, scene_json, dissolve_frames=8)
         apply_overlays(frames_dir, script_path, scene_json)
 

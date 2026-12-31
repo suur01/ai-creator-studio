@@ -59,9 +59,21 @@ def _import_arbotts():
     return ArboTTS
 
 
+def _load_audio_mono(path: Path, ffmpeg: str, sr: int) -> np.ndarray:
+    """Decode any audio file (.wav/.mp3/.m4a/.ogg) to mono float64 at target sample rate."""
+    if not path.is_file():
+        raise FileNotFoundError(f'File audio tidak ditemukan: {path}')
+    raw = subprocess.check_output(
+        [ffmpeg, '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(sr), '-f', 'f32le', 'pipe:1']
+    )
+    return np.frombuffer(raw, '<f4').astype(float)
+
+
 def _create_tts_synthesizer(spec: dict):
     """Build a per-shot TTS callback (text, raw_wav, shot_dict) -> (samples, in_sr)."""
     provider = str(spec.get('tts_provider') or os.environ.get('STUDIO_TTS_PROVIDER') or 'piper').strip().lower()
+    if provider == 'custom':
+        return None
     if provider == 'arbotts':
         import soundfile as sf
         ArboTTS = _import_arbotts()
@@ -110,7 +122,10 @@ def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
     ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    synth_shot = _create_tts_synthesizer(spec)
+    needs_tts = any(not sh.get('audio_file') for sh in spec['shots'])
+    synth_shot = _create_tts_synthesizer(spec) if needs_tts else None
+    if needs_tts and synth_shot is None:
+        raise ValueError('tts_provider="custom" memerlukan "audio_file" pada setiap shot.')
 
     cursor = int(float(spec.get('lead_in_sec', 0.8)) * sr)
     segments = []
@@ -118,13 +133,19 @@ def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
 
     for idx, sh in enumerate(spec['shots'], start=1):
         sid = int(sh.get('id', idx))
-        tts_text = sh.get('tts_text') or sh['text']
+        tts_text = sh.get('tts_text') or sh.get('text', '')
         gap = float(sh.get('gap_after_sec', 1.0))
         min_dur = float(sh.get('min_dur_sec', 5.0))
         mood = sh.get('mood', 'none')
 
-        raw_wav = out_dir / f'raw_{sid:02d}.wav'
-        x, in_sr = synth_shot(tts_text, raw_wav, sh)
+        if sh.get('audio_file'):
+            af = Path(sh['audio_file'])
+            af = af if af.is_absolute() else (script_path.parent / af)
+            x = _load_audio_mono(af, ffmpeg, 22050)
+            in_sr = 22050
+        else:
+            raw_wav = out_dir / f'raw_{sid:02d}.wav'
+            x, in_sr = synth_shot(tts_text, raw_wav, sh)
         nz = np.flatnonzero(abs(x) > 0.006)
         if len(nz):
             x = x[max(0, nz[0] - 441):min(len(x), nz[-1] + 442)]
@@ -176,6 +197,7 @@ def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
     t = np.arange(n_samples) / sr
     music = _build_music(t, n_samples, total_sec, sr, spec.get('music_style', 'documentary'))
     ambience = _build_ambience(t, n_samples, sr, fps, shot_records)
+    sfx_track = _build_sfx(spec, script_path.parent, ffmpeg, sr, fps, n_samples, shot_records)
 
     # Fast O(N) moving-average speech envelope for sidechain ducking
     win = max(1, int(0.30 * sr))
@@ -185,12 +207,17 @@ def synthesize_audio(script_path: Path, out_dir: Path) -> dict:
     idx_lo = np.maximum(0, np.arange(len(voice)) - half)
     env_speech = (cs[idx_hi] - cs[idx_lo]) / (idx_hi - idx_lo)
     duck = 1.0 - 0.62 * np.clip(env_speech / 0.075, 0.0, 1.0)
-    mix = voice + (music + ambience) * duck
+    mix = voice + (music + ambience) * duck + sfx_track
+    peak = float(np.abs(mix).max()) if len(mix) else 0.0
+    if peak >= 0.96:
+        mix = 0.96 * np.tanh(mix / 0.96)
     assert abs(mix).max() < 0.99
 
     save_wav(out_dir / 'narator.wav', voice, sr)
     save_wav(out_dir / 'musik.wav', music, sr)
     save_wav(out_dir / 'ambience.wav', ambience, sr)
+    if np.any(sfx_track):
+        save_wav(out_dir / 'sfx.wav', sfx_track, sr)
     save_wav(out_dir / 'mix.wav', mix, sr)
 
     scene_meta = dict(
@@ -259,6 +286,36 @@ def _build_ambience(t: np.ndarray, n_samples: int, sr: int, fps: int, shots: lis
         elif mood == 'crowd':
             amb[a:b] = ocean[a:b] * 0.45
     return amb
+
+
+def _build_sfx(spec: dict, proj_dir: Path, ffmpeg: str, sr: int, fps: int, n_samples: int, shot_records: list) -> np.ndarray:
+    """Place foley/SFX clips at exact timestamps (global or relative to each shot)."""
+    sfx = np.zeros(n_samples)
+    events = []
+    for item in spec.get('sfx', []):
+        events.append((float(item.get('at_sec', 0.0)), item))
+    shot_start_map = {rec['id']: rec['start_frame'] / fps for rec in shot_records}
+    for idx, sh in enumerate(spec.get('shots', []), start=1):
+        sid = int(sh.get('id', idx))
+        base_sec = shot_start_map.get(sid, 0.0)
+        for item in sh.get('sfx', []):
+            events.append((base_sec + float(item.get('at_sec', 0.0)), item))
+
+    cache = {}
+    for start_sec, item in events:
+        rel = item.get('file')
+        if not rel:
+            continue
+        p = Path(rel) if Path(rel).is_absolute() else (proj_dir / rel)
+        if p not in cache:
+            cache[p] = _load_audio_mono(p, ffmpeg, sr)
+        clip = cache[p] * float(item.get('volume', 0.55))
+        s0 = max(0, int(round(start_sec * sr)))
+        if s0 >= n_samples:
+            continue
+        n_copy = min(len(clip), n_samples - s0)
+        sfx[s0:s0 + n_copy] += clip[:n_copy]
+    return sfx
 
 
 def _write_storyboard(path: Path, meta: dict):

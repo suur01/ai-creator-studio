@@ -49,7 +49,7 @@ Jalankan dua terminal di direktori `ai-creator-studio`, lalu buka `http://127.0.
 REM Untuk antrean lama (/legacy): .venv\Scripts\python.exe -B worker.py --once
 ```
 
-> **Catatan Windows:** `worker.py` dan `creative_worker.py` kini memakai `file_lock.py` (otomatis memilih `fcntl` di Linux dan `msvcrt` di Windows). Fitur Creative Brain Roki (`STUDIO_CREATIVE_SOURCE`) tetap memerlukan workspace produksi eksternal `source/production` bila ingin merender karakter Roki.
+> **Catatan Windows:** `worker.py` dan `creative_worker.py` kini memakai `file_lock.py` (otomatis memilih `fcntl` di Linux dan `msvcrt` di Windows). Modul Creative Brain Roki kini sudah disertakan langsung di `roki_engine/` (bisa di-override lewat `STUDIO_CREATIVE_SOURCE`).
 
 ### 3. Menjalankan Produksi Mandiri dengan Engine Reusable (`engine/`)
 
@@ -82,7 +82,7 @@ Contoh resep video kontainer Versi 2.1 tetap tersimpan di `examples/kontainer-v2
 
 Creative Brain tersedia lewat web dan CLI. Renderer `cartoon-3d-roki-v1` memakai profil dan gaya `potongan-singkat-kontinu-v1` dari baseline M3 Visual Roki 002 yang diterima; hasil lama tidak ditimpa. Narasi memakai eSpeak NG lokal. Genre disimpan terpisah dari renderer; pilihan renderer mengikuti modul yang terdaftar di Creative Brain. Saat ini hanya modul Roki yang terpasang.
 
-Lihat [panduan menjalankan Creative Brain](/var/www/Project/testing/ai-creator-early-video-m1-2ST3IB/source/production/CREATIVE_BRAIN.md) dan [laporan pengujian](/var/www/Project/testing/ai-creator-early-video-m1-2ST3IB/evidence/CREATIVE_BRAIN_REPORT.md).
+Lihat [panduan menjalankan Creative Brain](roki_engine/CREATIVE_BRAIN.md) dan [laporan pengujian](/var/www/Project/testing/ai-creator-early-video-m1-2ST3IB/evidence/CREATIVE_BRAIN_REPORT.md).
 
 ## Environment
 

@@ -10,8 +10,7 @@ from urllib.parse import unquote, urlsplit
 
 from database import DATA, ROOT
 
-PRODUCTION = Path(os.environ.get('STUDIO_CREATIVE_SOURCE',
-                  ROOT.parent / 'ai-creator-early-video-m1-2ST3IB/source/production')).resolve()
+PRODUCTION = Path(os.environ.get('STUDIO_CREATIVE_SOURCE', ROOT / 'roki_engine')).resolve()
 sys.path.insert(0, str(PRODUCTION))
 
 from creative_brain import compile_storyboard, generate_story, generate_storyboard, review_hash

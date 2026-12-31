@@ -1,8 +1,11 @@
-"""2.5D cinematic camera motion (pan/zoom/tilt), color grading, and cross-dissolve pipeline."""
+"""2.5D cinematic camera motion (pan/zoom/tilt), grid cropping, video clip frames, color grading, and cross-dissolve pipeline."""
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageEnhance, ImageFilter
 import json
+import shutil
+import subprocess
+import tempfile
 import numpy as np
 
 
@@ -32,11 +35,48 @@ def _apply_grade(im: Image.Image, grade: str, blur_bg: bool) -> Image.Image:
     return im
 
 
+def split_storyboard_grid(
+    grid_path: Path,
+    out_dir: Path,
+    rows: int = 2,
+    cols: int = 2,
+    prefix: str = 'scene',
+    target_size: tuple[int, int] | None = (1920, 1080),
+) -> list[Path]:
+    """Crop a storyboard grid (e.g., 2x2 or 3x2) into individual upscaled panel PNGs."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    saved = []
+    with Image.open(grid_path) as im:
+        im = im.convert('RGB')
+        w, h = im.size
+        pw, ph = w / cols, h / rows
+        idx = 1
+        for r in range(rows):
+            for c in range(cols):
+                panel = im.crop((round(c * pw), round(r * ph), round((c + 1) * pw), round((r + 1) * ph)))
+                if target_size:
+                    panel = panel.resize(target_size, Image.Resampling.LANCZOS)
+                out_p = out_dir / f'{prefix}_{idx:02d}.png'
+                panel.save(out_p, 'PNG', optimize=False)
+                saved.append(out_p)
+                idx += 1
+    return saved
+
+
 def _render_motion_frame(args):
-    src_path, dst_path, w_out, h_out, motion, grade, blur_bg, t = args
+    src_path, dst_path, w_out, h_out, motion, grade, blur_bg, grid, t = args
     u = _ease(t)
     with Image.open(src_path) as im:
-        im = _apply_grade(im.convert('RGB'), grade, blur_bg)
+        im = im.convert('RGB')
+        if grid:
+            rows = int(grid.get('rows', 2))
+            cols = int(grid.get('cols', 2))
+            g_idx = int(grid.get('index', 0))
+            gw, gh = im.size
+            pw, ph = gw / cols, gh / rows
+            r, c = divmod(g_idx, cols)
+            im = im.crop((round(c * pw), round(r * ph), round((c + 1) * pw), round((r + 1) * ph)))
+        im = _apply_grade(im, grade, blur_bg)
         sw, sh = im.size
         target_ar = w_out / h_out
         if sw / sh > target_ar:
@@ -96,6 +136,7 @@ def render_illustrated_frames(proj_dir: Path, out_dir: Path, script_path: Path, 
 
     tasks = []
     subset_set = set(frame_subset) if frame_subset is not None else None
+    written = 0
     for rec in scene['shots']:
         sid = rec['id']
         sh = shot_map.get(sid, {})
@@ -108,15 +149,69 @@ def render_illustrated_frames(proj_dir: Path, out_dir: Path, script_path: Path, 
         motion = sh.get('camera_motion') or sh.get('motion', 'push_in')
         grade = sh.get('grade', 'daylight')
         blur_bg = bool(sh.get('blur_bg', False))
+        grid = sh.get('grid')
         sf, ef = rec['start_frame'], rec['end_frame_exclusive']
         for f in range(sf, ef):
             if subset_set is not None and f not in subset_set:
                 continue
             t = (f - sf) / max(1, (ef - sf - 1))
-            tasks.append((str(src), str(out_dir / f'{f+1:04d}.png'), w_out, h_out, motion, grade, blur_bg, t))
+            tasks.append((str(src), str(out_dir / f'{f+1:04d}.png'), w_out, h_out, motion, grade, blur_bg, grid, t))
 
     if tasks:
         with ProcessPoolExecutor(max_workers=8) as ex:
             list(ex.map(_render_motion_frame, tasks))
     print(f'ILLUSTRATION_OK: {len(tasks)} frames')
     return len(tasks)
+
+
+def render_video_clip_frames(proj_dir: Path, out_dir: Path, script_path: Path, scene_path: Path, res_mode='720p', frame_subset=None):
+    """Extract, scale-crop, and optionally color-grade frames for shots backed by video_file (I2V or footage)."""
+    spec = json.loads(script_path.read_text(encoding='utf-8'))
+    scene = json.loads(scene_path.read_text(encoding='utf-8'))
+    fps = int(scene.get('fps', 24))
+    w_out, h_out = (1920, 1080) if res_mode == '1080p' else (1280, 720)
+    shot_map = {int(sh.get('id', i + 1)): sh for i, sh in enumerate(spec['shots'])}
+    subset_set = set(frame_subset) if frame_subset is not None else None
+    ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
+
+    written = 0
+    for rec in scene['shots']:
+        sid = rec['id']
+        sh = shot_map.get(sid, {})
+        vid_rel = sh.get('video_file')
+        if not vid_rel:
+            continue
+        src = Path(vid_rel) if Path(vid_rel).is_absolute() else (proj_dir / vid_rel)
+        if not src.is_file():
+            raise FileNotFoundError(f'Klip video tidak ditemukan: {src}')
+        sf, ef = rec['start_frame'], rec['end_frame_exclusive']
+        n_shot = ef - sf
+        if n_shot <= 0:
+            continue
+        grade = sh.get('grade', 'none')
+        blur_bg = bool(sh.get('blur_bg', False))
+        loop_clip = bool(sh.get('loop', False))
+        vf = f'scale={w_out}:{h_out}:force_original_aspect_ratio=increase,crop={w_out}:{h_out},fps={fps}'
+        if not loop_clip:
+            vf += f',tpad=stop_mode=clone:stop_duration={max(1.0, n_shot / fps + 2.0):.2f}'
+        with tempfile.TemporaryDirectory(prefix='clip_frames_') as tmp:
+            cmd = [ffmpeg, '-v', 'error', '-y']
+            if loop_clip:
+                cmd += ['-stream_loop', '-1']
+            cmd += ['-i', str(src), '-vf', vf, '-frames:v', str(n_shot), str(Path(tmp) / '%04d.png')]
+            subprocess.check_call(cmd)
+            for idx in range(n_shot):
+                f = sf + idx
+                if subset_set is not None and f not in subset_set:
+                    continue
+                clip_png = Path(tmp) / f'{idx + 1:04d}.png'
+                dst = out_dir / f'{f + 1:04d}.png'
+                if grade != 'none' or blur_bg:
+                    with Image.open(clip_png) as im:
+                        _apply_grade(im.convert('RGB'), grade, blur_bg).save(dst, 'PNG', optimize=False)
+                else:
+                    shutil.copy2(clip_png, dst)
+                written += 1
+    if written:
+        print(f'VIDEO_CLIPS_OK: {written} frames')
+    return written
