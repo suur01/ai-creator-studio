@@ -126,7 +126,7 @@ Audio First tetap menjadi jalur produksi yang didukung penuh.
 
 ID jalur: `blueprint_asset_first`
 
-Jalur ini digunakan ketika pengguna sudah memiliki paket produksi, misalnya ZIP / Folder yang berisi:
+Jalur ini digunakan ketika pengguna sudah memiliki paket produksi yang berisi:
 - Brief.
 - Storyboard.
 - Production Blueprint.
