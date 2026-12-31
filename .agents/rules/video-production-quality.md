@@ -166,48 +166,102 @@ proyek-ai-creator-studio/
 
 
 
-# PHOTOREALISTIC PRODUCTION STANDARD
 
-1. Photorealism must be achieved through actual
-   3D geometry, physically based materials,
-   realistic lighting and camera configuration.
+# ADVANCED VISUAL QUALITY & ANIMATION STANDARD
 
-2. Do not rely on render settings alone to
-   compensate for low-quality 3D assets.
+## 13. Geometry & Asset Validation
 
-3. Use Blender Cycles for photorealistic final
-   shots whenever hardware resources permit.
+- All major objects must use appropriate 3D geometry.
+- Model proportions must match the intended real-world
+  object or approved stylized design.
+- Validate mesh topology, normals, UV mapping
+  and material assignments.
+- Use suitable polygon density based on camera distance.
+- Avoid visible geometry artifacts, intersections
+  and missing surfaces.
+- Texture resolution must be appropriate for
+  the final output resolution and camera distance.
+- Validate all external asset dependencies.
 
-4. Use physically based materials:
-   Base Color, Roughness, Metallic,
-   Normal, Displacement and Clearcoat
-   where applicable.
+## 14. Physically Based Rendering
 
-5. Use HDRI environment lighting and physically
-   plausible light sources.
+- Use physically plausible material properties.
+- Validate roughness, metallic, transmission,
+  normal and displacement settings.
+- Glass, rubber, metal, paint and terrain
+  must have different material characteristics.
+- Avoid excessive metallic values and artificial
+  reflections.
+- Use consistent exposure and color management.
+- Preserve natural highlight and shadow details.
 
-6. Use realistic camera focal lengths,
-   depth of field, exposure and motion blur.
+## 15. Environment & Lighting
 
-7. Environment assets must include realistic
-   terrain, vegetation, ground materials,
-   atmospheric depth and natural shadows.
+- Environment must have appropriate spatial depth.
+- Use realistic terrain, vegetation and ground details.
+- Avoid repetitive asset placement that creates
+  an artificial appearance.
+- Lighting direction must remain consistent
+  within continuous scenes.
+- Use HDRI and additional lights appropriately.
+- Validate contact shadows and object grounding.
+- Use atmospheric effects only when appropriate.
 
-8. Maintain object proportions and visual
-   identity throughout every shot.
+## 16. Motion & Physical Continuity
 
-9. Use cinematic color grading consistently.
+- Use actual 3D animation for moving subjects.
+- Object movement must follow the scene timeline.
+- Maintain correct spatial relationships.
+- Validate acceleration, deceleration and rotation.
+- Vehicles must maintain ground contact.
+- Wheel rotation must correspond to vehicle movement.
+- Camera motion must remain intentional and smooth.
+- Avoid using static image movement as a substitute
+  for actual animation when object motion is required.
 
-10. Avoid excessive sharpening, artificial
-    reflections and unrealistic saturation.
+## 17. Visual Continuity
 
-11. Run preview renders and inspect material,
-    lighting, shadow, geometry and camera quality
-    before final production.
+- Preserve character and object identity.
+- Preserve material and environment configuration.
+- Maintain lighting continuity across connected shots.
+- Use shot-to-shot visual references.
+- Prevent sudden changes in object scale,
+  proportions, colors and positions.
+- Validate continuity before final assembly.
 
-12. Use adaptive render quality according to
-    available GPU VRAM and system RAM.
+## 18. Technical & Visual Quality Gates
 
-13. Never claim photorealistic quality based
-    solely on the selected render engine.
-    Quality must be evaluated from actual output.
+Technical QC:
+- Resolution and frame rate.
+- Video and audio codec.
+- Frame count and duration.
+- Missing or corrupted frames.
+- Full media decode.
+- Audio-video synchronization.
+- Output file integrity.
+
+Visual QC:
+- Geometry and material integrity.
+- Lighting and shadow quality.
+- Camera composition.
+- Animation continuity.
+- Object identity consistency.
+- Texture and asset integrity.
+- Visible rendering artifacts.
+
+Technical QC and Visual QC must be reported
+separately.
+
+A technically valid video must not automatically
+be considered visually approved.
+
+## 19. Render Optimization
+
+- Use render profiling before final production.
+- Monitor VRAM, RAM and render time.
+- Use adaptive samples and denoising where suitable.
+- Apply texture optimization without destroying
+  visible detail.
+- Use render layers and collections where useful.
+- Reuse validated assets and scene configurations.
+- Preserve final quality when optimizing performance.
