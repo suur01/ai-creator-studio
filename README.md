@@ -2,11 +2,87 @@
 
 Studio lokal, satu pengguna. Beranda menampilkan library proyek. Setiap proyek dapat punya banyak episode, dengan Production Studio tersendiri per episode. Creative Brain dan Produksi Tahap 3 tetap punya antrean terpisah. Alur Tahap 3 tersedia di `/legacy`.
 
+## Instalasi Cepat (Linux & Windows)
+
+Prasyarat utama:
+- **Python 3.10+** (disarankan Python 3.12–3.14)
+- **Blender 4.5 LTS** (pastikan `blender` ada di `PATH` atau set `BLENDER_BIN`)
+- **FFmpeg & ffprobe** (pastikan ada di `PATH`)
+
+### 1. Clone & Jalankan Installer
+
+**Linux / macOS:**
+```bash
+git clone git@github.com:suur01/ai-creator-studio.git
+cd ai-creator-studio
+./install.sh
+# Atau sertakan piper-tts untuk skrip video mandiri (examples/kontainer-v21):
+./install.sh --with-tts
+```
+
+**Windows (CMD / PowerShell):**
+```bat
+git clone git@github.com:suur01/ai-creator-studio.git
+cd ai-creator-studio
+install.bat
+REM Atau sertakan piper-tts untuk skrip video mandiri (examples\kontainer-v21):
+install.bat --with-tts
+```
+
+Installer akan membuat `.venv`, memasang dependensi dari `requirements-creative.txt` beserta **[ArboTTS](https://github.com/ARBO-TEAM/arboTTS)** (TTS bilingual Indonesia–Inggris; kode MIT, model `nina-v3`/`omar-v3` Apache-2.0), menjalankan `pip check`, serta memeriksa lokasi `blender`, `ffmpeg`, dan `ffprobe`. Gunakan `--skip-arbotts` bila ingin melewati instalasi ArboTTS, atau `--check-only` untuk memeriksa environment tanpa mengubah `.venv`.
+
+### 2. Menjalankan Aplikasi Web & Worker
+
+Jalankan dua terminal di direktori `ai-creator-studio`, lalu buka `http://127.0.0.1:5000/`:
+
+**Linux:**
+```bash
+.venv/bin/python -B app.py
+.venv/bin/python -B creative_worker.py
+# Untuk antrean lama (/legacy): .venv/bin/python -B worker.py --once
+```
+
+**Windows:**
+```bat
+.venv\Scripts\python.exe -B app.py
+.venv\Scripts\python.exe -B creative_worker.py
+REM Untuk antrean lama (/legacy): .venv\Scripts\python.exe -B worker.py --once
+```
+
+> **Catatan Windows:** `worker.py` dan `creative_worker.py` kini memakai `file_lock.py` (otomatis memilih `fcntl` di Linux dan `msvcrt` di Windows). Modul Creative Brain Roki kini sudah disertakan langsung di `roki_engine/` (bisa di-override lewat `STUDIO_CREATIVE_SOURCE`).
+
+### 3. Menjalankan Produksi Mandiri dengan Engine Reusable (`engine/`)
+
+Untuk membuat proyek atau bab baru tanpa mengulang kode audio, overlay, maupun encoding FFmpeg, gunakan modul `engine/`:
+- `engine/audio_pipeline.py`: Membaca `script.json` → menyintesis narasi, musik, ambience, ducking, `mix.wav`, `scene.json`, `storyboard.md`.
+- `engine/overlay_pipeline.py`: Menerapkan badge & *lower-third* dari `script.json`.
+- `engine/blender_utils.py`: Helper Blender bersama (`SceneBuilder`, `setup_scene`, `smooth`).
+- `engine/produce.py`: Satu perintah untuk menjalankan seluruh pipeline.
+
+Contoh menjalankan proyek **Icon of the Seas — Bab 1** yang disimpan terpisah di `../proyek-ai-creator-studio/icon-of-the-seas/bab-01/` (otomatis dibuat oleh installer sejajar di luar folder `ai-creator-studio/`):
+```bash
+# 1) Uji cepat audio + lembar kontak storyboard (24 shot):
+.venv/bin/python -m engine.produce --project icon-of-the-seas/bab-01 --preview-sheet
+
+# 2) Render video preview 720p atau master 1080p:
+.venv/bin/python -m engine.produce --project icon-of-the-seas/bab-01 --res 720p
+.venv/bin/python -m engine.produce --project icon-of-the-seas/bab-01 --res 1080p
+```
+
+Untuk narasi Bahasa Indonesia yang lebih natural dan aman untuk penggunaan komersial, atur di `script.json` proyek:
+```json
+"tts_provider": "arbotts",
+"tts_voice": "nina-v3"
+```
+(`nina-v3` untuk suara wanita, `omar-v3` untuk suara pria — sumber: `https://github.com/ARBO-TEAM/arboTTS`).
+
+Contoh resep video kontainer Versi 2.1 tetap tersimpan di `examples/kontainer-v21/` *(catatan lisensi model Piper `id_ID-news_tts-medium`: dataset `s-sakti/data_indsp_news_tts` berlisensi **CC BY-NC-SA 4.0** / nonkomersial)*.
+
 ## Creative Brain — jalur produksi video awal
 
 Creative Brain tersedia lewat web dan CLI. Renderer `cartoon-3d-roki-v1` memakai profil dan gaya `potongan-singkat-kontinu-v1` dari baseline M3 Visual Roki 002 yang diterima; hasil lama tidak ditimpa. Narasi memakai eSpeak NG lokal. Genre disimpan terpisah dari renderer; pilihan renderer mengikuti modul yang terdaftar di Creative Brain. Saat ini hanya modul Roki yang terpasang.
 
-Lihat [panduan menjalankan Creative Brain](/var/www/Project/testing/ai-creator-early-video-m1-2ST3IB/source/production/CREATIVE_BRAIN.md) dan [laporan pengujian](/var/www/Project/testing/ai-creator-early-video-m1-2ST3IB/evidence/CREATIVE_BRAIN_REPORT.md).
+Lihat [panduan menjalankan Creative Brain](roki_engine/CREATIVE_BRAIN.md) dan [laporan pengujian](/var/www/Project/testing/ai-creator-early-video-m1-2ST3IB/evidence/CREATIVE_BRAIN_REPORT.md).
 
 ## Environment
 

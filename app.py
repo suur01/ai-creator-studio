@@ -27,8 +27,7 @@ def create_app():
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
                       MAX_CONTENT_LENGTH=65536)
     init_assets(app)
-    source = Path(os.environ.get('STUDIO_CREATIVE_SOURCE',
-                  ROOT.parent / 'ai-creator-early-video-m1-2ST3IB/source/production'))
+    source = Path(os.environ.get('STUDIO_CREATIVE_SOURCE', ROOT / 'roki_engine'))
     app.config['CREATIVE_AVAILABLE'] = ((source / 'text_providers.py').is_file()
                                         and all(find_spec(name) for name in ('PIL', 'numpy')))
     if app.config['CREATIVE_AVAILABLE']:

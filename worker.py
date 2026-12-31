@@ -1,5 +1,4 @@
 import argparse
-import fcntl
 import json
 import os
 import signal
@@ -9,6 +8,7 @@ import time
 import traceback
 
 from database import DATA, ROOT, artifact, connect, init_db
+from file_lock import try_lock_nonblocking
 
 stopping = False
 
@@ -39,7 +39,18 @@ def finish(job_id, error=None):
 
 
 def terminate(process):
-    # Signal the entire group, including Blender/FFmpeg descendants.
+    # Signal the entire group on POSIX, or terminate process on Windows.
+    if os.name == 'nt':
+        try:
+            process.terminate()
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        return
     try:
         os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -89,10 +100,14 @@ def produce(job, lock_fd):
         env.pop('PYTHONOPTIMIZE', None)
         env['PYTHONDONTWRITEBYTECODE'] = '1'
         with log_path.open('x') as log:
+            popen_kwargs = dict(stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
+            if os.name == 'nt':
+                popen_kwargs['creationflags'] = subprocess.CREATE_NEW_PROCESS_GROUP
+            else:
+                popen_kwargs['start_new_session'] = True
+                popen_kwargs['pass_fds'] = (lock_fd,)
             process = subprocess.Popen([sys.executable, '-B', '-u', str(ROOT / 'stage2/production_runner.py'),
-                                        str(directory), str(lock_fd)], stdout=log, stderr=subprocess.STDOUT,
-                                       stdin=subprocess.DEVNULL, start_new_session=True,
-                                       pass_fds=(lock_fd,), env=env)
+                                        str(directory), str(lock_fd)], **popen_kwargs)
             deadline = time.monotonic() + 1200
             while process.poll() is None:
                 if stopping or time.monotonic() >= deadline:
@@ -128,7 +143,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     with (DATA / 'worker.lock').open('a') as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try_lock_nonblocking(lock)
         except BlockingIOError:
             print('Worker atau pipeline lain masih aktif', file=sys.stderr)
             return 1
