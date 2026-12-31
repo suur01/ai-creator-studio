@@ -343,6 +343,8 @@ class ColoringRenderer:
         self.out = Path(out_root)
         self.scene = json.loads((self.out / 'scene.json').read_text(encoding='utf-8'))
         self.fps = int(self.scene['fps'])
+        self.out_size = tuple(int(v) for v in self.spec.get('output_size', self.cfg.get('output_size', SIZE)))
+        self.portrait = self.out_size[1] > self.out_size[0]
         self.rng = np.random.default_rng(7)
         self.paper = Paper(self.proj, self.cfg)
         names = list(self.cfg['regions'])
@@ -362,7 +364,7 @@ class ColoringRenderer:
         self._desk()
         self.fonts = dict(b30=font(FONT_B, 30), b26=font(FONT_B, 26), r22=font(FONT_R, 22), b54=font(FONT_B, 54),
                           r30=font(FONT_R, 30), b40=font(FONT_B, 40), b34=font(FONT_B, 34))
-        H, W = SIZE[1], SIZE[0]
+        H, W = self.out_size[1], self.out_size[0]
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         r = np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2))
         self.vignette = (1 - .1 * smooth((r - .55) / .8))[..., None].astype(np.float32)
@@ -381,10 +383,16 @@ class ColoringRenderer:
         sh = sh.filter(ImageFilter.GaussianBlur(11))
         desk.paste((52, 30, 16), mask=sh)
         self.desk = desk
-        est = Image.open(self.proj / self.cfg['establishing']).convert('RGB')
-        self.est = est.resize((est.width * 2, est.height * 2), LAN)
+        est_key = self.cfg.get('establishing')
+        if est_key and (self.proj / est_key).is_file():
+            est = Image.open(self.proj / est_key).convert('RGB')
+            self.est = est.resize((est.width * 2, est.height * 2), LAN)
+        else:
+            self.est = None
 
     def establishing(self, paper_img):
+        if self.est is None:
+            return paper_img.copy()
         quad = np.array([(387, 354), (768, 312), (1011, 534), (504, 597)], float) * 2
         W0, H0 = paper_img.size
         uv = [(0, 0), (W0, 0), (W0, H0), (0, H0)]
@@ -399,33 +407,45 @@ class ColoringRenderer:
         return im
 
     def est_frame(self, est_img, zoom):
+        if self.est is None:
+            return self.cover_zoom(est_img, zoom)
         cx0, cy0, cx1, cy1 = 80, 0, 2192, 1188
         w, h = (cx1 - cx0) / zoom, (cy1 - cy0) / zoom
         cx, cy = (cx0 + cx1) / 2 + 40 * (zoom - 1), (cy0 + cy1) / 2 + 120 * (zoom - 1)
-        return est_img.transform(SIZE, Image.Transform.EXTENT, (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), BIC)
+        return est_img.transform(self.out_size, Image.Transform.EXTENT, (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), BIC)
+
+    def cover_zoom(self, img, zoom=1.0, focus=(0.5, 0.5)):
+        OW, OH = self.out_size
+        IW, IH = img.size
+        scale = max(OW / IW, OH / IH) * zoom
+        cw, ch = OW / scale, OH / scale
+        cx = np.clip(IW * focus[0], cw / 2, max(cw / 2, IW - cw / 2))
+        cy = np.clip(IH * focus[1], ch / 2, max(ch / 2, IH - ch / 2))
+        return img.transform(self.out_size, Image.Transform.EXTENT, (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2), BIC)
 
     # -- top-down view -----------------------------------------------------------
     def topdown(self, view):
+        OW, OH = self.out_size
         cx, cy, z = view
         kd = self.kd
-        hw, hh = SIZE[0] / 2 / z, SIZE[1] / 2 / z
+        hw, hh = OW / 2 / z, OH / 2 / z
         box = (self.desk_origin[0] + (cx - hw) / kd, self.desk_origin[1] + (cy - hh) / kd,
                self.desk_origin[0] + (cx + hw) / kd, self.desk_origin[1] + (cy + hh) / kd)
-        frame = self.desk.transform(SIZE, Image.Transform.EXTENT, box, BIL)
+        frame = self.desk.transform(self.out_size, Image.Transform.EXTENT, box, BIL)
         if z > 1.0:
             frame = frame.filter(ImageFilter.GaussianBlur(min(6, 2.5 * (z - 1) + 1)))
         self.paper.flush()
         W0, H0 = self.paper.base
-        sx0 = max(0, math.ceil((0 - cx) * z + SIZE[0] / 2))
-        sy0 = max(0, math.ceil((0 - cy) * z + SIZE[1] / 2))
-        sx1 = min(SIZE[0], math.floor((W0 - cx) * z + SIZE[0] / 2))
-        sy1 = min(SIZE[1], math.floor((H0 - cy) * z + SIZE[1] / 2))
+        sx0 = max(0, math.ceil((0 - cx) * z + OW / 2))
+        sy0 = max(0, math.ceil((0 - cy) * z + OH / 2))
+        sx1 = min(OW, math.floor((W0 - cx) * z + OW / 2))
+        sy1 = min(OH, math.floor((H0 - cy) * z + OH / 2))
         if sx1 > sx0 and sy1 > sy0:
             S = self.paper.S
-            bx0 = ((sx0 - SIZE[0] / 2) / z + cx) * S
-            by0 = ((sy0 - SIZE[1] / 2) / z + cy) * S
-            bx1 = ((sx1 - SIZE[0] / 2) / z + cx) * S
-            by1 = ((sy1 - SIZE[1] / 2) / z + cy) * S
+            bx0 = ((sx0 - OW / 2) / z + cx) * S
+            by0 = ((sy0 - OH / 2) / z + cy) * S
+            bx1 = ((sx1 - OW / 2) / z + cx) * S
+            by1 = ((sy1 - OH / 2) / z + cy) * S
             zc = z / S
             rf = 4 if zc < .3 else 2 if zc < .62 else 1
             src = self.paper.img
@@ -441,12 +461,14 @@ class ColoringRenderer:
         return frame
 
     def to_screen(self, p, view):
+        OW, OH = self.out_size
         cx, cy, z = view
-        return np.array([(p[0] - cx) * z + SIZE[0] / 2, (p[1] - cy) * z + SIZE[1] / 2])
+        return np.array([(p[0] - cx) * z + OW / 2, (p[1] - cy) * z + OH / 2])
 
     def to_art(self, s, view):
+        OW, OH = self.out_size
         cx, cy, z = view
-        return np.array([(s[0] - SIZE[0] / 2) / z + cx, (s[1] - SIZE[1] / 2) / z + cy])
+        return np.array([(s[0] - OW / 2) / z + cx, (s[1] - OH / 2) / z + cy])
 
     def hand_sprite(self, rgb):
         key = tuple(np.round(np.asarray(rgb) * 255).astype(int))
@@ -469,7 +491,7 @@ class ColoringRenderer:
 
     # -- HUD -----------------------------------------------------------------------
     def card(self, frame, box, alpha=1.0):
-        layer = Image.new('RGBA', SIZE, (0, 0, 0, 0))
+        layer = Image.new('RGBA', self.out_size, (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         x0, y0, x1, y1 = box
         d.rounded_rectangle((x0 + 4, y0 + 8, x1 + 4, y1 + 8), 22, fill=(40, 22, 10, int(70 * alpha)))
@@ -502,7 +524,9 @@ class ColoringRenderer:
             d.text((cx - tw / 2, 174), lab, font=f['r22'], fill=(80, 64, 56) if i != act else (40, 28, 22))
 
     def palettes_card(self, frame, names, alpha):
-        x0, y0 = 1372, 250
+        OW, OH = self.out_size
+        x0 = (OW - 500) // 2 if self.portrait else 1372
+        y0 = (OH - (92 + len(names) * 96) - 120) if self.portrait else 250
         rows = len(names)
         box = (x0, y0, x0 + 500, y0 + 92 + rows * 96)
         d = self.card(frame, box, alpha)
@@ -522,7 +546,7 @@ class ColoringRenderer:
         txt = f'{int(round(speed))}× lebih cepat'
         f = self.fonts['b26']
         tw = d.textlength(txt, font=f)
-        x1, y0 = SIZE[0] - 48, 48
+        x1, y0 = self.out_size[0] - 48, 48
         x0 = x1 - tw - 96
         d.rounded_rectangle((x0, y0, x1, y0 + 58), 29, fill=(32, 26, 22, 190))
         for k in range(2):
@@ -531,18 +555,34 @@ class ColoringRenderer:
         d.text((x0 + 76, y0 + 12), txt, font=f, fill=(255, 246, 232, 255))
 
     def title_text(self, frame, title, sub, alpha, y=None):
-        if alpha <= 0:
+        if alpha <= 0 or not (title or sub):
             return
-        layer = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-        g = np.zeros((SIZE[1], SIZE[0]), np.float32)
-        g[:, :] = smooth((np.arange(SIZE[1])[:, None] - 640) / 440)
-        grad = Image.fromarray((g * 170 * alpha).astype(np.uint8))
+        OW, OH = self.out_size
+        layer = Image.new('RGBA', self.out_size, (0, 0, 0, 0))
+        g = np.zeros((OH, OW), np.float32)
+        g_start = int(OH * 0.59)
+        g[:, :] = smooth((np.arange(OH)[:, None] - g_start) / max(1, OH - g_start))
+        grad = Image.fromarray((g * 175 * alpha).astype(np.uint8))
         frame.paste((24, 16, 10), mask=grad)
         d = ImageDraw.Draw(layer)
-        y = 860 if y is None else y
-        d.text((96, y), title, font=self.fonts['b54'], fill=(255, 248, 236, int(255 * alpha)))
+        max_w = OW - 120
+        f_title = self.fonts['b54']
+        if title and d.textlength(title, font=f_title) > max_w:
+            f_title = self.fonts['b40']
+        if title and d.textlength(title, font=f_title) > max_w:
+            f_title = self.fonts['b34']
+        y = int(OH * (0.76 if self.portrait else 0.796)) if y is None else y
+        if title:
+            tw = d.textlength(title, font=f_title)
+            tx = (OW - tw) / 2 if self.portrait else 96
+            d.text((tx, y), title, font=f_title, fill=(255, 248, 236, int(255 * alpha)))
         if sub:
-            d.text((98, y + 76), sub, font=self.fonts['r30'], fill=(255, 236, 214, int(235 * alpha)))
+            f_sub = self.fonts['r30']
+            if d.textlength(sub, font=f_sub) > max_w:
+                f_sub = self.fonts['b26']
+            sw = d.textlength(sub, font=f_sub)
+            sx = (OW - sw) / 2 if self.portrait else 98
+            d.text((sx, y + 76), sub, font=f_sub, fill=(255, 236, 214, int(235 * alpha)))
         frame.paste(layer, (0, 0), layer)
 
     # -- coloring work --------------------------------------------------------------
@@ -599,7 +639,7 @@ class ColoringRenderer:
         live_speed = max(1.0, live / (window * .5)) if live else 1.0
         rem = window - live / live_speed
         fast_speed = max(1.0, fast / max(.5, rem)) if fast else 1.0
-        off_s = lambda: self.to_art((SIZE[0] + 260, SIZE[1] + 160), view_fn(t))
+        off_s = lambda: self.to_art((self.out_size[0] + 260, self.out_size[1] + 160), view_fn(t))
         t = t_start + .1
         first = next((p for p in planned if p['segs']), None)
         if first is None:
@@ -682,7 +722,7 @@ class ColoringRenderer:
         proc = None
         if out_mp4 is not None:
             cmd = [shutil.which('ffmpeg') or 'ffmpeg', '-nostdin', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-                   '-s', f'{SIZE[0]}x{SIZE[1]}', '-r', str(fps), '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-preset', 'medium',
+                   '-s', f'{self.out_size[0]}x{self.out_size[1]}', '-r', str(fps), '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-preset', 'medium',
                    '-crf', '17', '-pix_fmt', 'yuv420p', '-movie_timescale', '24000', str(out_mp4)]
             proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         prev_last = None
@@ -695,13 +735,14 @@ class ColoringRenderer:
                 self._before(item)
             view = sh.get('view', {})
             est_mode = view.get('mode') == 'establishing'
+            teaser_mode = view.get('mode') == 'teaser'
             vf, vt = view.get('from'), view.get('to')
             end_wide = float(view.get('end_wide_sec', 0))
             move_end = t1 - end_wide
 
             def view_fn(t, vf=vf, vt=vt, t0=t0, move_end=move_end):
                 if vf is None:
-                    return (787, 1030, .5)
+                    return (self.paper.base[0] / 2, self.paper.base[1] / 2, .5)
                 u = smooth((t - t0) / max(.1, move_end - t0))
                 return tuple(np.asarray(vf, float) + (np.asarray(vt, float) - vf) * u)
 
@@ -709,6 +750,9 @@ class ColoringRenderer:
             est_img = None
             if est_mode or end_wide:
                 est_img = self.establishing(self.paper.base_image())
+            teaser_img = None
+            if teaser_mode:
+                teaser_img = Image.open(self.proj / self.cfg['color_reference']).convert('RGB')
             hud = sh.get('hud', {})
             last_frame = None
             last_delta = 0.0
@@ -717,12 +761,32 @@ class ColoringRenderer:
                 self.advance(tl, t - 1 / fps, t)
                 if subset is not None and f not in subset and not (f == f1 - 1):
                     continue
-                if est_mode:
+                if teaser_mode:
+                    z0, z1 = view.get('zoom', [1.0, 1.07])
+                    focus = view.get('focus', [0.5, 0.55])
+                    frame = self.cover_zoom(teaser_img, z0 + (z1 - z0) * smooth((t - t0) / max(.1, t1 - t0)), focus)
+                    a = smooth((t - t0 - .25) / .45) * (1 - smooth((t - t1 + .65) / .45))
+                    card = sh.get('title_card', {})
+                    ov_path = card.get('overlay')
+                    if ov_path and (self.proj / ov_path).is_file():
+                        if a > 0:
+                            ov = Image.open(self.proj / ov_path).convert('RGBA')
+                            if ov.size != self.out_size:
+                                ov = ov.resize(self.out_size, LAN)
+                            if a < 0.999:
+                                r_, g_, b_, al_ = ov.split()
+                                al_ = al_.point(lambda v: int(v * a))
+                                ov = Image.merge('RGBA', (r_, g_, b_, al_))
+                            frame.paste(ov, (0, 0), ov)
+                    else:
+                        self.title_text(frame, card.get('title', self.spec.get('title_card', '')),
+                                        card.get('subtitle', self.spec.get('subtitle_card', '')), a)
+                elif est_mode:
                     z0, z1 = view.get('zoom', [1.0, 1.06])
                     frame = self.est_frame(est_img, z0 + (z1 - z0) * smooth((t - t0) / (t1 - t0)))
                     a = smooth((t - t0 - .8) / .8) * (1 - smooth((t - t1 + 1.2) / .8))
                     self.title_text(frame, self.spec.get('title_card', 'Belajar Mewarnai Ibu dan Anak'),
-                                    'Teknik gradasi crayon yang lembut', a)
+                                    self.spec.get('subtitle_card', 'Teknik gradasi crayon yang lembut'), a)
                 else:
                     v = view_fn(t)
                     frame = self.topdown(v)
